@@ -1,0 +1,14 @@
+node_modules
+dist
+coverage
+.env
+*.log
+.DS_Store
+.next
+next-env.d.ts
+*.tsbuildinfo
+
+# Google service-account keys (never commit)
+*service-account*.json
+*-sa-key*.json
+secrets/

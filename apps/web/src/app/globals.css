@@ -1,0 +1,179 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+/*
+ * Red + white theme. shadcn/ui reads the CSS variables below; the named tokens (brand, canvas,
+ * leave, wfh, ...) are the portal's own and are used by the calendar and status badges.
+ * Every text colour passes WCAG AA on white. Where a spec colour is too light for text
+ * (amber #D97706, orange #F97316) it is used for fills and icons, with a darker shade for text.
+ */
+:root {
+  --radius: 0.75rem;
+  --background: #fafafa;
+  --foreground: #111827;
+  --card: #ffffff;
+  --card-foreground: #111827;
+  --popover: #ffffff;
+  --popover-foreground: #111827;
+  --primary: #dc2626;
+  --primary-foreground: #ffffff;
+  --primary-hover: #b91c1c;
+  --secondary: #fef2f2;
+  --secondary-foreground: #991b1b;
+  --muted: #f3f4f6;
+  --muted-foreground: #6b7280;
+  --accent: #fee2e2;
+  --accent-foreground: #991b1b;
+  --destructive: #b91c1c;
+  --border: #e5e7eb;
+  --input: #e5e7eb;
+  --ring: #dc2626;
+  --chart-1: #dc2626;
+  --chart-2: #2563eb;
+  --chart-3: #6b7280;
+  --chart-4: #f2a600;
+  --chart-5: #00b894;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #374151;
+  --sidebar-primary: #dc2626;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #fef2f2;
+  --sidebar-accent-foreground: #991b1b;
+  --sidebar-border: #e5e7eb;
+  --sidebar-ring: #dc2626;
+}
+
+@theme inline {
+  --font-sans: 'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  /* Portal tokens */
+  --color-brand: #dc2626;
+  --color-brand-hover: #b91c1c;
+  --color-brand-pressed: #991b1b;
+  --color-brand-tint: #fee2e2;
+  --color-brand-soft: #fef2f2;
+  --color-canvas: #fafafa;
+  --color-line: #e5e7eb;
+  --color-ink: #111827;
+  --color-body: #4b5563;
+  --color-weekend: #e5e7eb;
+  --color-weekend-text: #6b7280;
+  --color-holiday: #f97316;
+  --color-holiday-tint: #ffedd5;
+  --color-holiday-text: #c2410c;
+  --color-leave: #e11d48;
+  --color-leave-tint: #ffe4e6;
+  --color-leave-text: #be123c;
+  --color-wfh: #2563eb;
+  --color-wfh-tint: #dbeafe;
+  --color-wfh-text: #1d4ed8;
+  --color-pending: #d97706;
+  --color-pending-tint: #fef3c7;
+  --color-pending-text: #92400e;
+  --color-approved: #16a34a;
+  --color-approved-tint: #dcfce7;
+  --color-approved-text: #166534;
+  --color-rejected: #111827;
+  --color-rejected-tint: #f3f4f6;
+  --color-rejected-text: #111827;
+
+  --shadow-card: 0 1px 2px rgba(17, 24, 39, 0.04), 0 1px 3px rgba(17, 24, 39, 0.06);
+  --shadow-pop: 0 10px 30px rgba(17, 24, 39, 0.12);
+
+  --animate-fade-in: fade-in 150ms ease-out;
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background font-sans text-body antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply text-ink;
+  }
+  /* Visible keyboard focus everywhere, never on mouse click. */
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-white;
+  }
+  /*
+   * Grid items default to min-width: auto, so one wide child (a table, a row of controls) widens
+   * the whole column and a phone zooms the page out. Let layout grid items shrink; wide content
+   * then scrolls inside its own overflow-x-auto box instead.
+   */
+  main .grid > * {
+    min-width: 0;
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Half-day split cell: top-left half coloured, bottom-right half white. */
+@utility split-leave {
+  background: linear-gradient(135deg, #ffe4e6 50%, #ffffff 50%);
+}
+@utility split-wfh {
+  background: linear-gradient(135deg, #dbeafe 50%, #ffffff 50%);
+}
+@utility safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}

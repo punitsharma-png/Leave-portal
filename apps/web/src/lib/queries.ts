@@ -1,0 +1,48 @@
+import { useQuery } from '@tanstack/react-query';
+import { api } from './api';
+import type { CalendarMonth, LeaveType, Settings } from './types';
+
+/** Query keys in one place so mutations can invalidate precisely. */
+export const qk = {
+  settings: ['settings'] as const,
+  leaveTypes: (includeInactive = false) => ['leave-types', { includeInactive }] as const,
+  calendar: (month: string) => ['calendar', month] as const,
+  calendarAll: ['calendar'] as const,
+  summary: ['dashboard', 'summary'] as const,
+  presence: (date?: string) => ['dashboard', 'presence', date ?? 'today'] as const,
+  dashboard: ['dashboard'] as const,
+  myRequests: ['requests', 'mine'] as const,
+  approvals: ['approvals'] as const,
+  holidays: (year: number) => ['holidays', year] as const,
+  holidaysAll: ['holidays'] as const,
+  users: ['users'] as const,
+  roles: ['roles'] as const,
+};
+
+const get = async <T>(url: string): Promise<T> => (await api.get<T>(url)).data;
+
+export function useSettings() {
+  return useQuery({
+    queryKey: qk.settings,
+    queryFn: () => get<Settings>('/settings'),
+    // Short: an Admin's change should reach open screens within about half a minute.
+    staleTime: 30_000,
+  });
+}
+
+export function useLeaveTypes(includeInactive = false) {
+  return useQuery({
+    queryKey: qk.leaveTypes(includeInactive),
+    queryFn: () =>
+      get<LeaveType[]>(`/leave-types${includeInactive ? '?includeInactive=true' : ''}`),
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useCalendar(month: string) {
+  return useQuery({
+    queryKey: qk.calendar(month),
+    queryFn: () => get<CalendarMonth>(`/calendar?month=${month}`),
+    placeholderData: (previous) => previous,
+  });
+}

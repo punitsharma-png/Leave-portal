@@ -1,0 +1,573 @@
+# Leave & WFH Management Portal
+
+Employees request **Sick, Casual or Unpaid leave**, **work from home** or a **half day**. HR and Admin
+approve or reject. Employees can also submit a **planned leave**: several days mixing Leave, WFH
+and Office, decided once and approved automatically if nobody decides within 2 working days.
+Everyone gets **in-app notifications** (live) and **email through Google Workspace**. Everyone can
+see who is in office, working from home or on leave, within the visibility rules. Works on phones
+from 360px up to desktop.
+
+|              |                                                                                                                                                                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Frontend** | Next.js 16 (App Router, file-based routing), React 19, TypeScript, Tailwind CSS 4, shadcn/ui (Radix), TanStack Query, Axios, React Hook Form + Zod, date-fns, Recharts (shadcn Chart)                                                                                           |
+| **Backend**  | NestJS 11, Prisma 6, PostgreSQL, **Redis + BullMQ** (queues, timers), `@nestjs/event-emitter`, Gmail API (`googleapis`, service account) + nodemailer MailComposer, JWT in httpOnly cookies, bcrypt, class-validator, Swagger, throttler, helmet, Multer + `xlsx` + `csv-parse` |
+| **Tooling**  | npm workspaces monorepo, ESLint (no `any`), Prettier, Jest + Supertest (API), Vitest + Testing Library (web)                                                                                                                                                                    |
+
+---
+
+## 1. Quick start
+
+You need **Node 20+**, **PostgreSQL 14+** and **Redis 6.2+**, each a local install or Docker.
+
+```bash
+npm install                                  # installs both apps
+cp apps/api/.env.example apps/api/.env       # then set DATABASE_URL (see below)
+npm run db:deploy                            # create / migrate the tables
+npm run db:seed                              # demo data, prints the demo logins
+npm run dev                                  # API on :3000, web (Next.js) on :5173
+```
+
+Open **http://localhost:5173**. The API docs (Swagger) are at **http://localhost:3000/api/docs**.
+
+The browser only ever talks to the web origin. Next.js rewrites `/api/*` to the NestJS API, whose
+address comes from `API_URL` and defaults to `http://localhost:3000`, so the auth cookies stay
+same-origin.
+
+### Redis
+
+Redis holds the job queues (emails, announcements, planned-leave timers) and carries live
+notifications between API instances.
+
+- **Docker:** `npm run db:up` starts Postgres **and** Redis (port 6379, with AOF persistence).
+- **Windows without Docker:** install Memurai Developer (a Redis-compatible Windows service),
+  `winget install Memurai.MemuraiDeveloper`. It listens on 6379; the default
+  `REDIS_URL=redis://localhost:6379` already points at it.
+
+The API still starts and answers without Redis. Actions are never blocked. Emails stay `QUEUED` in
+the database and are sent once Redis is back. Announcements run inline. The bell polls every
+60 seconds instead of streaming. `GET /api/health` reports `redis: down`.
+
+### Database options
+
+- **Local PostgreSQL:** create an empty database (for example `leave_portal` in pgAdmin) and set
+  `DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/leave_portal?schema=public"`.
+  URL-encode any special characters in the password (`@` becomes `%40`).
+- **Docker:** `npm run db:up` starts Postgres 16 on host port **5433**. The default `DATABASE_URL`
+  in `.env.example` already points at it.
+
+### Demo logins (after `npm run db:seed`)
+
+| Account                  | Email                                                               | Password       | Notes                                               |
+| ------------------------ | ------------------------------------------------------------------- | -------------- | --------------------------------------------------- |
+| Admin                    | admin@acme.test                                                     | `Admin@123`    | staff account, no Apply page                        |
+| HR (staff account)       | hr@acme.test                                                        | `Hr@12345`     | linked to Priya's employee account below            |
+| Priya (employee account) | priya@acme.test                                                     | `Employee@123` | the HR person's own leave; only Admin may decide it |
+| Employees                | rohan@, ananya@, vikram@, sneha@, karan@, meera@ (all `@acme.test`) | `Employee@123` |                                                     |
+
+The seed places six months of requests around **today** in the company time zone. They include:
+
+- approved Sick, Casual and Unpaid leave, half days and WFH;
+- Sneha with 2 approved WFH days this month plus a pending 3rd that is over the limit;
+- requests pending for more than 2 days;
+- a pending request from Priya's employee account;
+- last year's rollover, already done (carried days on Casual) with its audit trail.
+
+**Running the seed again replaces all data.**
+
+---
+
+## 2. Scripts (run from the repo root)
+
+| Command                            | What it does                                                                          |
+| ---------------------------------- | ------------------------------------------------------------------------------------- |
+| `npm run dev`                      | API (watch mode) and web (`next dev`) together                                        |
+| `npm run build`                    | Production build of both apps                                                         |
+| `npm run typecheck`                | Strict TypeScript check of both apps                                                  |
+| `npm run lint` / `npm run format`  | ESLint / Prettier                                                                     |
+| `npm test`                         | API unit tests (business rules)                                                       |
+| `npm run test:e2e`                 | API end-to-end tests against the **seeded** database (they clean up after themselves) |
+| `npm run test:web`                 | Frontend component tests                                                              |
+| `npm run test:all`                 | API unit, web, and API end-to-end                                                     |
+| `npm run db:deploy` / `db:migrate` | Apply migrations / create a new one in development                                    |
+| `npm run db:seed` / `db:reset`     | Load demo data / drop, migrate and seed                                               |
+| `npm run db:check`                 | Read-only consistency check: every balance's `pending`/`used` equals its requests     |
+| `npm run db:up` / `db:down`        | Start / stop the Docker database and Redis                                            |
+| `npm run mail:test -- you@co.com`  | Build the API and send one test email with the configured transport                   |
+| `npm run start:worker -w apps/api` | Run the BullMQ workers in their own process (after `npm run build`; see Workers)      |
+
+### Environment
+
+`apps/api/.env`:
+
+| Variable                                                                                | Default                  | Notes                                                                                                                                                        |
+| --------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`                                                                          | -                        | required                                                                                                                                                     |
+| `PORT`                                                                                  | `3000`                   |                                                                                                                                                              |
+| `WEB_ORIGIN`                                                                            | `http://localhost:5173`  | CORS origin (only for direct API calls; the web app goes through the Next.js proxy)                                                                          |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`                                               | -                        | required, at least 32 characters, must differ. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`                    |
+| `JWT_ACCESS_TTL` / `JWT_REFRESH_TTL`                                                    | `15m` / `7d`             |                                                                                                                                                              |
+| `COOKIE_SECURE`                                                                         | `false`                  | set to `true` behind HTTPS in production                                                                                                                     |
+| `CRON_SECRET`                                                                           | empty (disabled)         | 24+ characters; enables `POST /api/cron/rollover` (sent in the `x-cron-secret` header)                                                                       |
+| `NODE_ENV`                                                                              | `development`            | `production` disables the email preview route                                                                                                                |
+| `REDIS_URL`                                                                             | `redis://localhost:6379` | `rediss://` for TLS                                                                                                                                          |
+| `QUEUE_PREFIX`                                                                          | `leave`                  | key prefix of every queue (the e2e tests use their own)                                                                                                      |
+| `RUN_WORKERS`                                                                           | `true`                   | run the queue workers inside the API; set `false` when `worker.main` runs them                                                                               |
+| `MAIL_TRANSPORT`                                                                        | `console`                | `console` prints emails; `gmail` sends through the Gmail API                                                                                                 |
+| `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY` / `GOOGLE_APPLICATION_CREDENTIALS` | -                        | gmail only; see `docs/google-workspace-setup.md`. Never commit the key                                                                                       |
+| `MAIL_SEND_AS_DOMAIN`                                                                   | empty                    | e.g. `joulewise.com`: emails about a person are sent FROM their own mailbox (same delegation, nothing per employee); others and fallbacks use `GMAIL_SENDER` |
+| `GMAIL_SENDER`, `MAIL_FROM_NAME`                                                        | -, `LeaveApp`            | the sending mailbox (gmail only) and the display name                                                                                                        |
+| `APP_BASE_URL`                                                                          | `WEB_ORIGIN`             | public web URL for links in emails (required for gmail)                                                                                                      |
+| `EMAIL_RATE_MAX`, `EMAIL_RATE_WINDOW_MS`                                                | -, `60000`               | queue-wide sending rate (required for gmail; check Google's current limits)                                                                                  |
+
+`apps/web/.env.local` (optional): `API_URL`, the NestJS base URL that `/api/*` is proxied to
+(default `http://localhost:3000`). Next.js resolves rewrites **at build time**, so set `API_URL`
+when running `next build` for production, not only when starting the server.
+
+The API refuses to start, with a clear message, if any of these values are wrong. With
+`MAIL_TRANSPORT=gmail`, the message lists every missing mail value.
+
+### Google Workspace email
+
+Follow **[docs/google-workspace-setup.md](docs/google-workspace-setup.md)**, a checklist that marks
+every value you must supply. It covers:
+
+- the sender mailbox, the Cloud project and the Gmail API;
+- the service account and its key;
+- domain-wide delegation (`gmail.send` only);
+- `.env`, `npm run mail:test`, SPF/DKIM/DMARC, sending limits;
+- a troubleshooting table.
+
+Until then, `MAIL_TRANSPORT=console` prints emails in the API log. In development,
+`GET /api/dev/email-preview` lists every template with sample data (HTML and plain text).
+
+### Workers
+
+By default the API process also runs the queue workers (`RUN_WORKERS=true`). To move them into
+their own process:
+
+1. Set `RUN_WORKERS=false` on the API.
+2. Run `npm run start:worker -w apps/api` with `RUN_WORKERS=true`.
+
+Settings changes reach the worker through Redis pub/sub, and a reload every 60 seconds catches
+anything missed. Both processes shut down cleanly on SIGTERM.
+
+---
+
+## 3. Project layout
+
+```
+apps/
+  api/
+    prisma/            schema.prisma, migrations/, seed.ts
+    scripts/           check-consistency.ts (npm run db:check)
+    src/
+      auth/            login, refresh, JWT guard, @RequirePermissions / @RequireAnyPermission
+      settings/        cached SettingsService, per-key validators, defaults (single source of truth)
+      roles/           roles CRUD (HR / ADMIN can never get leave.apply), GET /permissions
+      users/           users CRUD, status, password reset, role assignment, linked accounts, balances
+      leave-types/     leave types as data (balance / no balance, paid, carry forward)
+      holidays/        CRUD, CSV/XLSX import, recalculation of pending requests
+      calendar/        month view with server-side presence visibility
+      requests/        request-rules.ts + wfh-limit.ts (pure), apply/edit/cancel, approve/reject/reverse
+      approvals/       approval routing (pure, requester groups + linked accounts) and the approvals list
+      dashboard/       employee summary, presence, staff dashboard (counts, attention, trend, activity)
+      rollover/        year-end carry forward (pure rules, dry run, idempotent run, cron)
+      balances/        BalanceLedgerService: the only code that changes balance numbers
+      events/          event names + typed payloads; DomainEventsService (record in tx, publish after commit)
+      queue/           BullMQ connection, queue/job/channel constants, RedisService, gated worker base
+      config/          env validation and registerAs configs (redis, queue, mail)
+      notifications/   in-app notifications: recorder (same tx), live SSE via Redis, fan-out job
+      mail/            transports (gmail / console), EmailLog, email queue, templates, Admin endpoints
+      leave-plans/     planned leave: segment rules (pure), evaluator, decisions, auto-approval jobs
+      maintenance/     purge-old and requeue-stuck-emails jobs
+      audit/           AuditService (writes inside the caller's transaction)
+    test/              end-to-end suites (Supertest)
+    src/worker.main.ts standalone worker process (same modules, no HTTP server)
+  web/
+    src/
+      app/             Next.js routes: (auth)/login, (app)/dashboard, apply, approvals, holidays,
+                       presence, notifications, admin/{users,roles,settings,email}; layout.tsx, providers.tsx
+      proxy.ts         Next.js 16 proxy (formerly middleware.ts): redirects to /login without a session
+      auth/            AuthProvider, guards, navigation built from permissions
+      components/ui/   shadcn/ui primitives; components/ also holds the shell, status badges, page bits
+      features/        dashboard (employee + staff), calendar, presence, apply, plans, approvals,
+                       notifications (bell, page, live stream), email (log), holidays, users,
+                       roles, settings, login
+      lib/             api client (silent token refresh), types, dates, query keys, URL filters
+```
+
+---
+
+## 4. How it works
+
+### Configurable, not rigid
+
+Every business rule lives in the `Setting` table (key plus JSON), is read through a cached
+`SettingsService`, and can be edited on **Settings**.
+
+- A missing or corrupt value falls back to the default, so the app keeps working.
+- Every change is recorded in the audit log.
+- **Reset to defaults** covers every key below.
+- Roles, permissions and leave types are data too. Records that other data depends on are
+  deactivated, never deleted.
+
+| Setting                       | Default                    | Effect                                                               |
+| ----------------------------- | -------------------------- | -------------------------------------------------------------------- |
+| `weekendDays`                 | `[0, 6]`                   | greyed out, never counted, cannot be picked                          |
+| `allowPastDates`              | `true`                     | past dates only get an info note                                     |
+| `enforceLeaveBalance`         | `true`                     | `false` allows over-balance with a warning and an `overBalance` flag |
+| `maxNegativeBalance`          | `0`                        | how far below zero a balance may go when enforcement is on           |
+| `wfhMonthlyLimit`             | `2`                        | WFH days per calendar month                                          |
+| `wfhLimitMode`                | `WARN`                     | `WARN` (flag, still allowed), `BLOCK` (rejected at submit), `OFF`    |
+| `allowHalfDay`                | `{leave: true, wfh: true}` | half day per request type                                            |
+| `allowEditPendingRequest`     | `true`                     | employees may edit pending requests                                  |
+| `approvalRouting`             | see below                  | who decides whose requests                                           |
+| `allowSoleAdminSelfApproval`  | `true`                     | sole-Admin fallback when nobody else can decide                      |
+| `carryForwardMaxDays` / `Min` | `5` / `0`                  | clamp for the days carried at year end                               |
+| `carryForwardTargetLeaveType` | `Casual`                   | type that receives the carried days                                  |
+| `employeePresenceVisibility`  | `TODAY_ONLY`               | or `TODAY_AND_FUTURE`                                                |
+| `pendingAlertDays`            | `2`                        | pending longer than this goes to Needs attention                     |
+| `hotspotThresholdPercent`     | `30`                       | share of employees away that marks a busy day                        |
+| `companyTimezone`             | `Asia/Kolkata`             | defines "today" and the WFH months                                   |
+
+### Roles and two accounts for HR / Admin
+
+| Role     | Permissions                                                                                            | Menu                                                   |
+| -------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| EMPLOYEE | `dashboard.view`, `leave.apply`, `request.view_own`                                                    | Dashboard, Apply Leave                                 |
+| HR       | `dashboard.view`, `dashboard.insights`, `approvals.manage`, `holidays.manage`, `presence.view_history` | Dashboard, Approvals, Holidays                         |
+| ADMIN    | everything HR has + `users.manage`, `roles.manage`, `settings.manage`, `balances.manage`               | Dashboard, Approvals, Holidays, Users, Roles, Settings |
+
+- **Only employees apply.** HR and Admin have no Apply page, and the apply API returns 403 for
+  them. The Roles page and API refuse to grant `leave.apply` to the HR and ADMIN system roles.
+- **Linked accounts.** An HR or Admin person has a staff account and an employee account. On
+  **Users**, Admin sets the staff account's _Linked account_. The person takes their own leave and
+  WFH from the employee account.
+  - The link is one-to-one and only one hop deep.
+  - A staff account can't be given a role that applies for leave while it is linked, and the
+    linked employee account must keep such a role.
+- **Tracked employees** are active users whose role has `leave.apply`. Only they count in
+  headcount, presence and "In office", and only they hold balances. Staff accounts are therefore
+  excluded, so nobody is counted twice.
+- The **API** enforces every permission. The UI only hides what a role cannot use. The user and
+  role are re-read on every request, so changes apply immediately.
+
+### Approval routing
+
+- **Requester group:**
+  - an employee account linked from an HR staff account is `LINKED_HR`;
+  - one linked from an Admin staff account is `LINKED_ADMIN`;
+  - everyone else is `EMPLOYEE`, including accounts linked from a custom role.
+- **Default routing:** `{ "EMPLOYEE": ["HR","ADMIN"], "LINKED_HR": ["ADMIN"], "LINKED_ADMIN": ["ADMIN"] }`.
+  So HR's own leave is decided by Admin only.
+- **Same person.** Nobody may decide a request from their own account or their linked account
+  (checked in both directions).
+  - Exception: if no other eligible approver exists and `allowSoleAdminSelfApproval` is on, an
+    Admin may decide it, and the audit log records "self-approved, no other approver".
+- **What staff see.** The approvals list and every pending count only include requests the viewer
+  may decide.
+
+### Leave types, balances and WFH
+
+- **Types:**
+  - **Sick 10** and **Casual 10** have balances (20 paid days in total). Unused days carry forward.
+  - **Unpaid** has no quota. It never touches balances; only the days taken are tracked.
+  - WFH never touches balances either. All balance moves go through `BalanceLedgerService`, which
+    ignores types without a balance.
+- **Balance formula:** `remaining = allocated + carriedForward - used - pending`.
+  - Submitting adds to `pending`.
+  - Approving moves `pending` to `used`.
+  - Rejecting or cancelling releases `pending`.
+  - Reversing an approved request refunds `used`.
+- **Working days** exclude weekends and company holidays; a half day counts as 0.5. A request that
+  crosses the year boundary is split by year and checked against each year's balance.
+- **WFH limit** (per calendar month, company time zone):
+  - A request is measured against the employee's APPROVED and PENDING WFH **submitted before it**
+    (half day = 0.5), month by month.
+  - When it goes over the limit, `exceedsWfhLimit` is set and the behaviour follows the mode:
+    - **WARN:** the employee sees an amber alert, for example "You already have 2 WFH days in
+      December. This request is your 3rd (limit 2). You can still submit it." The approver card
+      shows "{Name} has already taken n WFH day(s) in {Month} (limit 2). This request makes it
+      n+x." with the dates.
+    - **BLOCK:** the request is rejected at submit.
+    - **OFF:** no check.
+  - Editing, cancelling, rejecting or reversing a request, a holiday change, and a change to the
+    limit or mode all recheck the later WFH in the affected months.
+- **Overlap and concurrency:**
+  - Two pending or approved requests may not share a working day, except two half days in
+    different sessions.
+  - Request changes lock the employee row, and decisions lock the request row
+    (`SELECT … FOR UPDATE`), so a request can never be decided twice.
+
+### Year-end carry forward
+
+- **Calculation**, for each tracked employee:
+  - `unused` = Σ over carry-forward types of `max(0, allocated + carriedForward - used - pending)`
+  - `carried` = `clamp(unused, carryForwardMinDays, carryForwardMaxDays)` (0 to 5 by default);
+    days above the cap lapse.
+- **Result:** next year's balances are created at the default allocation, and the carried days are
+  credited to `carryForwardTargetLeaveType` as `carriedForward`.
+- **Running it:**
+  - from **Settings → Carry forward**: preview (dry run), then run;
+  - or from a scheduler: `POST /api/cron/rollover` with `x-cron-secret: $CRON_SECRET`.
+  - In December it closes the current year; in any other month it rolls over last year.
+- **Safety:**
+  - It is **idempotent**. A `rolloverDone:<year>` row in `Setting` is written in the same
+    transaction, under an advisory lock, so a second run (even a concurrent one) is refused, and the
+    cron call reports `alreadyDone`.
+  - The run is audit-logged as `balances.rollover`.
+- **New year before the rollover:** balances are created lazily with `carriedForward = 0`, and Admin
+  sees "Year-end rollover not run" under Needs attention.
+
+### Presence visibility (enforced by the API)
+
+| Viewer                               | Own entries | Others, today | Others, past | Others, future                   |
+| ------------------------------------ | ----------- | ------------- | ------------ | -------------------------------- |
+| Employee                             | all dates   | yes           | **no**       | per `employeePresenceVisibility` |
+| HR / Admin (`presence.view_history`) | -           | yes           | **yes**      | yes                              |
+
+- **Calendar:** the API never returns other people's names for a date the viewer may not see. It
+  marks the day `othersHidden`, and the tooltip says "Colleagues' availability is visible for today
+  only."
+- **Presence page:** asking for such a date falls back to today, and the response and the page say
+  so.
+- **How presence is computed:** from approved requests, never stored. A half day shows an AM/PM tag
+  and doesn't count as In office. Weekends and holidays show "Weekend" or "Holiday" instead of a
+  list.
+
+### Dashboards (`/dashboard`)
+
+- **Employee:**
+  - cards for Sick and Casual (with a "+N carried forward" badge), total paid leave, Unpaid taken
+    this year, and WFH this month (amber at the limit: "Next WFH request will show a warning");
+  - a paid-leave donut with a table view;
+  - the calendar (HoverCard on desktop, Popover on touch);
+  - today's presence, with tabs, search and a department filter.
+- **Staff** (`dashboard.insights`), with no balance cards and no donut:
+  - today's counts, pending approvals first;
+  - Needs attention (up to 10 items);
+  - who's out, with a 7-day strip;
+  - absence by month (stacked Sick / Casual / Unpaid / WFH, 3 / 6 / 12 months, this year or a
+    custom range);
+  - recent activity (Admin also sees configuration changes);
+  - the calendar.
+- **Every number is a link**, for example `/approvals?status=PENDING&flag=WFH_LIMIT` or
+  `/presence?date=today&status=WFH`. All list filters live in the URL.
+
+### Planned leave
+
+An employee picks a date range and marks each working day **Office**, **Leave** (Sick, Casual or
+Unpaid, optionally a half day) or **WFH**. Weekends and holidays are greyed out and never count.
+
+- **Segments.** The server turns the days into segments: consecutive days with the same action and
+  leave type form one segment, even across a weekend or holiday. An Office day splits them, and a
+  half day is always its own segment. Each segment is an ordinary request, so balances, presence,
+  the calendar, the WFH limit and the trend chart work unchanged.
+- **Validation.** The same rules as a single request, checked **in aggregate**. Segments are
+  evaluated in date order, and each one sees the earlier ones as pending requests:
+  - the balance is checked across segments;
+  - the WFH monthly limit counts the whole plan, across months;
+  - overlap is checked against existing requests and inside the plan.
+
+  The plan and all its segments are created in **one transaction**: any failure leaves nothing.
+
+- **One decision.** Approve or reject covers every day (rejecting needs a comment). Plan rows and
+  segments are locked with `SELECT ... FOR UPDATE`, so two approvers can't both decide.
+  Employees cancel a pending plan; only an approver cancels an approved one, with a refund. A
+  segment can't be decided, edited or cancelled on its own (409).
+- **Auto-approval.** `autoApproveAt` is the submission time plus `plannedLeaveAutoApproveWorkingDays`
+  working days, at the same time of day in the company time zone, skipping weekends and holidays.
+  - A delayed BullMQ job fires at that moment, and a reminder goes to approvers one working day
+    earlier.
+  - Before approving, the job re-checks balance and overlap. If they fail, it records
+    `autoApproveSkippedReason` and leaves the plan for a person.
+  - The database time is the source of truth: a sweeper every 10 minutes catches plans whose
+    timer Redis lost.
+  - Automatic approvals have no approver (`isAutomatic`, audit actor `null`) and show as
+    "Automatic".
+
+### Notifications and email
+
+Requests, approvals and plans only **emit domain events**; they never import notifications or mail.
+
+1. **Inside the transaction:** the in-app notifications for the direct recipients (requester or
+   approvers) are written with the change, so they can't be lost and a rollback leaves none.
+2. **After commit:** the event is published:
+   - The new rows are pushed live over **SSE** (`/api/notifications/stream`, through Redis pub/sub
+     `notif:user:<id>`, heartbeat every 25 seconds). The stream ends when the access token
+     expires; the client refreshes and reconnects, and falls back to polling every 60 seconds.
+   - Personal **emails** are recorded in `EmailLog` and queued.
+   - An approval queues the company-wide **announcement** job: in-app rows in chunks of 500, and
+     BCC email batches of `announcementBatchSize`. It never includes the reason, and shows the
+     leave type only when `announceShowLeaveType` is on.
+3. **Delivery rules:**
+   - Every row has a `dedupeKey` (`<event>:<entity>:<recipient>`), so retries never duplicate.
+   - Channels can be switched per event (`notificationChannels`).
+   - A listener failure is logged and never reaches the user.
+4. **Email sending:**
+   - Network errors, 429, 5xx and rate limits are retried: 5 attempts, starting at 30 seconds.
+   - An invalid message or auth/delegation error fails at once and alerts the Admins in-app (also
+     on 5 failures within an hour), and adds a Needs-attention item.
+   - Every 5 minutes, emails stuck in `QUEUED` are requeued.
+   - Admins see everything in **Email log** (`/admin/email`) and can retry.
+
+### Frontend routing and auth
+
+- **Routing:** file-based routes under `src/app`. The `(app)` layout is the auth guard plus the shell
+  (collapsible sidebar on desktop; a bottom tab bar on mobile with at most 5 tabs, extras under
+  "More", and 44px touch targets).
+- **Cookies:** the API sets httpOnly JWT cookies scoped to `/api`. It also sets a non-secret
+  `has_session` marker on `/` with the refresh token's lifetime.
+- **`src/proxy.ts`:** checks only that the marker exists and redirects to `/login?next=…`. Access
+  decisions are made by the NestJS guards.
+
+### Security
+
+- httpOnly cookies, with the refresh token scoped to `/api/auth`;
+- bcrypt for passwords;
+- login rate-limited to 5 per minute;
+- helmet;
+- strict DTO validation, which rejects unknown fields;
+- consistent error bodies `{ statusCode, error, message, details?, path, timestamp }`;
+- post-login redirects that only accept same-site paths;
+- the cron secret compared in constant time;
+- passwords never logged.
+
+---
+
+## 5. API overview (`/api`, full detail in Swagger)
+
+| Area          | Endpoints                                                                                                                                                                                                        |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth          | `POST /auth/login`, `/auth/refresh`, `/auth/logout`, `GET /auth/me`                                                                                                                                              |
+| Dashboard     | `GET /dashboard/summary`, `GET /dashboard/presence?date=YYYY-MM-DD\|today`, `GET /calendar?month=YYYY-MM`                                                                                                        |
+| Staff         | `GET /dashboard/staff/today`, `/staff/attention`, `/staff/whos-out`, `/staff/trend?from=YYYY-MM&to=YYYY-MM`, `/staff/activity?limit=` (needs `dashboard.insights`)                                               |
+| Requests      | `POST /requests/preview`, `POST /requests`, `GET /requests/mine`, `PATCH /requests/:id`, `POST /requests/:id/cancel` (needs `leave.apply`)                                                                       |
+| Approvals     | `GET /approvals?status=&q=&department=&type=&leaveTypeId=&from=&to=&flag=WFH_LIMIT\|OVER_BALANCE\|OLD_PENDING\|LINKED_HR&id=`, `GET /approvals/filters`, `POST /approvals/:id/approve`, `/reject`, `/reverse`    |
+| Holidays      | `GET /holidays?year=`, `POST /holidays`, `PATCH/DELETE /holidays/:id`, `POST /holidays/upload/preview`, `POST /holidays/upload/confirm`, `GET /holidays/template?format=csv\|xlsx`                               |
+| Users         | `GET/POST /users`, `GET/PATCH /users/:id`, `PATCH /users/:id/status`, `PATCH /users/:id/role`, `PATCH /users/:id/linked-account`, `POST /users/:id/reset-password`                                               |
+| Balances      | `GET /users/:id/balances?year=`, `POST /balances/:id/adjust` (Admin only)                                                                                                                                        |
+| Rollover      | `GET /rollover/status?fromYear=`, `POST /rollover/preview`, `POST /rollover/run`, `POST /cron/rollover` (`x-cron-secret`)                                                                                        |
+| Roles         | `GET/POST /roles`, `PATCH/DELETE /roles/:id`, `GET /permissions`                                                                                                                                                 |
+| Leave types   | `GET /leave-types[?includeInactive=true]`, `POST /leave-types`, `PATCH /leave-types/:id`                                                                                                                         |
+| Settings      | `GET /settings`, `PATCH /settings/:key`, `POST /settings/reset`                                                                                                                                                  |
+| Plans         | `POST /leave-plans/preview`, `POST /leave-plans`, `GET /leave-plans/mine`, `GET /leave-plans/:id`, `POST /leave-plans/:id/cancel`, `/approve`, `/reject`; `GET /approvals?type=PLAN&plan=` lists them            |
+| Notifications | `GET /notifications?cursor=&unread=&limit=`, `GET /notifications/unread-count`, `POST /notifications/:id/read`, `POST /notifications/read-all`, `GET /notifications/stream` (SSE). Always the signed-in user     |
+| Email (Admin) | `GET /admin/email/status`, `POST /admin/email/test`, `GET /admin/email/logs?status=&template=&from=&to=&cursor=`, `POST /admin/email/logs/:id/retry`; dev only: `GET /dev/email-preview/:template[?format=text]` |
+| Health        | `GET /health` → `{ status, database, redis }`                                                                                                                                                                    |
+
+Holiday upload format: CSV or XLSX with a header row containing `date` and `name`, in any column
+order. Dates can be `YYYY-MM-DD`, `DD-MM-YYYY`, `DD/MM/YYYY`, or real Excel date cells.
+
+---
+
+## 6. Tests
+
+- **API unit** (`npm test`):
+  - **Request rules:** Unpaid and WFH never touch balances; the WFH limit in WARN, BLOCK and OFF
+    modes, with half days, months, edits, and flag rechecks after cancel or reject.
+  - **Carry forward:** the clamp (0 to 5, floor, cap), overdrawn types and pending days.
+  - **Approval routing:** every requester group, same-person blocking through linked accounts, and
+    the sole-Admin fallback on and off.
+  - **Permissions:** the permission matrix, and the rule that HR and ADMIN never get `leave.apply`.
+  - **Dashboard rules:** the presence visibility table and the monthly trend split.
+  - **Settings:** validation and the min ≤ max and target-type checks.
+- **API end-to-end** (`npm run test:e2e`, needs the seeded database):
+  - **Access and auth:**
+    - HR and Admin can't reach the apply API, and apply-on-behalf no longer exists;
+    - login, the session marker cookie and the rate limit;
+    - RBAC on the new endpoints.
+  - **Accounts and approvals:**
+    - linked-account invariants;
+    - routing for LINKED_HR and LINKED_ADMIN, and the sole-Admin fallback;
+    - pending counts that match each viewer's approvals list.
+  - **WFH limit:** the end-to-end flow including the approver card and `flag=WFH_LIMIT`.
+  - **Visibility and headcount:**
+    - an employee can't read past presence or calendar names through the API;
+    - headcount counts the two-account HR person once.
+  - **Rollover:** dry run, concurrent runs (exactly one succeeds), and the cron secret.
+  - **Planned leave:** preview, atomic create, the aggregate balance, overlap, WFH WARN/BLOCK/OFF
+    across months, one decision (with exact balances), cancel and refund, routing, the approver
+    race, and auto-approval (fires once, the race with a manual approval, skip with a reason,
+    sweeper, reminder).
+  - **Events and notifications:** published after commit and never on rollback; a failing
+    listener never fails the action; direct recipients in the same transaction; dedupe; cursor
+    pagination; ownership isolation (user A can't read or mark user B's); the purge job; SSE
+    delivery through Redis.
+  - **Fan-out and email:**
+    - the From name and Reply-To rules;
+    - the announcement audience (excludes the requester's two accounts, de-duplicated) and BCC
+      batches;
+    - privacy, idempotency;
+    - the EmailLog lifecycle, retry vs permanent errors, the Admin alert, stuck-email requeue
+      and Admin endpoints.
+  - Each suite removes what it creates. A global teardown removes notifications and email logs
+    left behind by deleted test requests. Run `npm run db:check` afterwards to confirm the data is
+    still consistent.
+  - **Redis is required** for the live-stream and real-queue tests. Everything else also passes
+    without it, which shows the degraded mode works.
+- **Web** (`npm run test:web`): the proxy, navigation per role, `/apply` redirecting staff away,
+  the login `?next`, the calendar (weekends, hidden dates, keyboard), the employee and staff
+  dashboards (deep links), Presence URL filters and fallback, the apply form (Unpaid, WFH
+  warning, BLOCK), approvals (WFH warning, URL filters), users (linked accounts), roles, and
+  settings (WFH mode, carry forward, rollover, routing, visibility).
+
+---
+
+## 7. Decisions worth knowing
+
+- **Versions:**
+  - Prisma 6.19, because the schema's `url = env(...)` syntax was removed in Prisma 7.
+  - Next.js 16 with React 19 and Tailwind 4, which current shadcn/ui requires.
+  - Next 16 renamed `middleware.ts` to `proxy.ts`. It does the same job.
+- **`xlsx`** is installed from the official SheetJS CDN (0.20.3), because the npm registry copy
+  (0.18.5) has known vulnerabilities and this app parses uploaded files.
+- **Readable by anyone signed in:** `GET /settings`, `GET /holidays`, `GET /leave-types` and
+  `GET /calendar` (calendar names still follow the visibility rules). Changing them needs the
+  matching permission.
+- **WFH limit counting.** A request is measured against WFH **submitted before it**, so in "2
+  approved + 1 pending" only the 3rd is flagged, not the first two.
+- **Leave type columns:**
+  - `hasBalance` is fixed when a leave type is created.
+  - The old per-type `maxCarryDays` column is no longer used; the global carry-forward settings
+    apply.
+- **Migration from the previous version** (`20261127120000_leave_wfh_upgrade` and
+  `20261127130000_staff_roles_and_routing`):
+  - "Paid" requests and balances were remapped to Casual, and the type became Unpaid.
+  - This year's Sick and Casual allocations became 10, except where usage was already higher (none
+    were).
+  - Staff role permissions and the routing format were converted.
+  - Unused staff-account balances were removed.
+  - Both migrations stop rather than guess if they meet data they cannot map.
+- **Rollover timing:**
+  - It runs once per year. Changes to the old year made after the rollover don't change what was
+    carried.
+  - It can run in December (closing the current year early) or later for last year.
+  - The cron caller is recorded as the first active Admin.
+- **Other behaviour:**
+  - The Approvals "many teammates away" warning needs at least 2 department colleagues on leave
+    **and** at least a quarter of the department.
+  - A pending request that a holiday change leaves with 0 working days stays pending and is shown
+    to the approver.
+  - Tokens are stateless: logout clears the cookies, and deactivation takes effect on the next
+    request.
+  - Chart colours were checked for colour-blind separation, and every chart has a table view.
+
+- **Planned leave and email (change request #2):**
+  - `@nestjs/bullmq` 11 and `@nestjs/event-emitter` 3 are pinned (with `bullmq` 5 and `ioredis`
+    5), because their newer majors are ESM-only and the API is CommonJS (Jest included).
+  - `Approval.approverId` and `AuditLog.actorId` became nullable, meaning an automatic decision
+    by the system. Foreign keys stay `RESTRICT`.
+  - Notifications are deleted with their recipient.
+  - Email retries: 5 attempts with backoff from 30 seconds (30 s, 1 m, 2 m, 4 m).
+  - An approver who **reverses** an approved request or plan notifies the employee as well as
+    the other approvers.
+  - Auto-approved plan emails have no Reply-To; a manually approved plan replies to the approver.
+  - Plan segments don't appear in "My requests". They are listed under "My plans" and in the
+    Approvals plan card.
+
+## 8. Still out of scope
+
+SSO, per-user notification preferences, partial approval or editing of a submitted plan (cancel
+and resubmit), reports and exports, Slack/Teams, calendar invites, digest emails, a manager
+hierarchy, attachments, and applying on behalf of someone.

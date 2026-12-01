@@ -1,0 +1,332 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`email templates leave-announcement renders subject, text and HTML (snapshot) 1`] = `
+{
+  "html": "<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>Puneet Arora is away (leave and WFH)</title></head>
+<body style="margin:0;padding:0;background:#F3F4F6;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Puneet Arora is away (leave and WFH), 7–11 Dec.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F3F4F6;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;">
+<tr><td style="background:#DC2626;border-radius:12px 12px 0 0;padding:16px 24px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:17px;font-weight:700;color:#FFFFFF;">LeaveApp</td></tr>
+<tr><td style="padding:24px;"><h1 style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:20px;line-height:28px;color:#111827;">Puneet Arora is away (leave and WFH)</h1><p style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;line-height:22px;color:#374151;">For your planning: Puneet Arora is away (leave and WFH) on 7–11 Dec.</p><table role="table" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 18px 0;border-collapse:collapse;"><caption style="text-align:left;padding:0 0 6px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;font-weight:600;color:#111827;">Days</caption><thead><tr><th align="left" scope="col" style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:13px;color:#6B7280;font-weight:600;border-bottom:1px solid #E5E7EB;">Dates</th><th align="left" scope="col" style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:13px;color:#6B7280;font-weight:600;border-bottom:1px solid #E5E7EB;">Status</th></tr></thead><tbody><tr><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">Mon 7 Dec – Tue 8 Dec</td><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">On leave</td></tr><tr><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">Wed 9 Dec – Thu 10 Dec</td><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">Working from home</td></tr><tr><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">Fri 11 Dec</td><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">On leave (first half)</td></tr></tbody></table><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 20px 0;"><tr><td style="background:#DC2626;border-radius:8px;"><a href="https://leave.example.com/presence" style="display:inline-block;padding:12px 22px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:8px;">See who&#39;s in today</a></td></tr></table></td></tr>
+<tr><td style="padding:16px 24px;border-top:1px solid #E5E7EB;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:12px;line-height:18px;color:#6B7280;">Automatic announcement from LeaveApp to everyone in the company.</td></tr>
+</table></td></tr></table>
+</body></html>",
+  "subject": "Puneet is away (leave and WFH): 7–11 Dec",
+  "text": "Puneet Arora is away (leave and WFH)
+
+For your planning: Puneet Arora is away (leave and WFH) on 7–11 Dec.
+
+Days
+  - Mon 7 Dec – Tue 8 Dec | On leave
+  - Wed 9 Dec – Thu 10 Dec | Working from home
+  - Fri 11 Dec | On leave (first half)
+
+See who's in today: https://leave.example.com/presence
+
+--
+Automatic announcement from LeaveApp to everyone in the company.",
+}
+`;
+
+exports[`email templates password-changed renders subject, text and HTML (snapshot) 1`] = `
+{
+  "html": "<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>Your password was changed</title></head>
+<body style="margin:0;padding:0;background:#F3F4F6;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Your password was just changed.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F3F4F6;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;">
+<tr><td style="background:#DC2626;border-radius:12px 12px 0 0;padding:16px 24px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:17px;font-weight:700;color:#FFFFFF;">LeaveApp</td></tr>
+<tr><td style="padding:24px;"><h1 style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:20px;line-height:28px;color:#111827;">Your password was changed</h1><p style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;line-height:22px;color:#374151;">Hello Karan Patel, the password of your LeaveApp account was changed on Mon 30 Nov 2026, 11:30.</p><p style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;line-height:22px;color:#374151;">You were signed out of all your other sessions.</p><p style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;line-height:22px;color:#374151;">If this wasn&#39;t you, contact your administrator right away.</p><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 20px 0;"><tr><td style="background:#DC2626;border-radius:8px;"><a href="https://leave.example.com/" style="display:inline-block;padding:12px 22px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:8px;">Open LeaveApp</a></td></tr></table></td></tr>
+<tr><td style="padding:16px 24px;border-top:1px solid #E5E7EB;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:12px;line-height:18px;color:#6B7280;">Automatic security message from LeaveApp. Please do not reply.</td></tr>
+</table></td></tr></table>
+</body></html>",
+  "subject": "Your LeaveApp password was changed",
+  "text": "Your password was changed
+
+Hello Karan Patel, the password of your LeaveApp account was changed on Mon 30 Nov 2026, 11:30.
+
+You were signed out of all your other sessions.
+
+If this wasn't you, contact your administrator right away.
+
+Open LeaveApp: https://leave.example.com/
+
+--
+Automatic security message from LeaveApp. Please do not reply.",
+}
+`;
+
+exports[`email templates password-reset renders subject, text and HTML (snapshot) 1`] = `
+{
+  "html": "<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>Reset your password</title></head>
+<body style="margin:0;padding:0;background:#F3F4F6;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Use this link within 30 minutes to choose a new password.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F3F4F6;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;">
+<tr><td style="background:#DC2626;border-radius:12px 12px 0 0;padding:16px 24px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:17px;font-weight:700;color:#FFFFFF;">LeaveApp</td></tr>
+<tr><td style="padding:24px;"><h1 style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:20px;line-height:28px;color:#111827;">Reset your password</h1><p style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;line-height:22px;color:#374151;">Hello Karan Patel, we received a request to reset the password of your LeaveApp account.</p><p style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;line-height:22px;color:#374151;">This link works once and expires in 30 minutes (at Mon 30 Nov 2026, 12:00).</p><p style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;line-height:22px;color:#374151;">If the button does not work, copy this address into your browser: https://leave.example.com/reset-password?token=SAMPLE-TOKEN-NOT-REAL</p><p style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;line-height:22px;color:#374151;">If you didn&#39;t request this, ignore this email: your password stays as it is.</p><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 20px 0;"><tr><td style="background:#DC2626;border-radius:8px;"><a href="https://leave.example.com/reset-password?token=SAMPLE-TOKEN-NOT-REAL" style="display:inline-block;padding:12px 22px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:8px;">Reset password</a></td></tr></table></td></tr>
+<tr><td style="padding:16px 24px;border-top:1px solid #E5E7EB;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:12px;line-height:18px;color:#6B7280;">Automatic security message from LeaveApp. Please do not reply.</td></tr>
+</table></td></tr></table>
+</body></html>",
+  "subject": "Reset your LeaveApp password",
+  "text": "Reset your password
+
+Hello Karan Patel, we received a request to reset the password of your LeaveApp account.
+
+This link works once and expires in 30 minutes (at Mon 30 Nov 2026, 12:00).
+
+If the button does not work, copy this address into your browser: https://leave.example.com/reset-password?token=SAMPLE-TOKEN-NOT-REAL
+
+If you didn't request this, ignore this email: your password stays as it is.
+
+Reset password: https://leave.example.com/reset-password?token=SAMPLE-TOKEN-NOT-REAL
+
+--
+Automatic security message from LeaveApp. Please do not reply.",
+}
+`;
+
+exports[`email templates plan-approved renders subject, text and HTML (snapshot) 1`] = `
+{
+  "html": "<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>Your planned leave is approved</title></head>
+<body style="margin:0;padding:0;background:#F3F4F6;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">It was approved automatically because nobody decided it within 2 working days.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F3F4F6;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;">
+<tr><td style="background:#DC2626;border-radius:12px 12px 0 0;padding:16px 24px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:17px;font-weight:700;color:#FFFFFF;">LeaveApp</td></tr>
+<tr><td style="padding:24px;"><h1 style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:20px;line-height:28px;color:#111827;">Your planned leave is approved</h1><p style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;line-height:22px;color:#374151;">Your plan for 7–11 Dec is approved.</p><p style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;line-height:22px;color:#374151;">It was approved automatically because nobody decided it within 2 working days.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 18px 0;border-top:1px solid #E5E7EB;border-bottom:1px solid #E5E7EB;"><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Dates</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">7–11 Dec</td></tr><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Totals</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">Casual leave 2.5 days · WFH 2 days</td></tr></table><table role="table" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 18px 0;border-collapse:collapse;"><caption style="text-align:left;padding:0 0 6px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;font-weight:600;color:#111827;">Days in this plan</caption><thead><tr><th align="left" scope="col" style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:13px;color:#6B7280;font-weight:600;border-bottom:1px solid #E5E7EB;">Dates</th><th align="left" scope="col" style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:13px;color:#6B7280;font-weight:600;border-bottom:1px solid #E5E7EB;">Type</th><th align="left" scope="col" style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:13px;color:#6B7280;font-weight:600;border-bottom:1px solid #E5E7EB;">Days</th></tr></thead><tbody><tr><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">Mon 7 Dec – Tue 8 Dec</td><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">Casual leave</td><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">2 days</td></tr><tr><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">Wed 9 Dec – Thu 10 Dec</td><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">WFH</td><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">2 days</td></tr><tr><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">Fri 11 Dec</td><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">Casual leave (first half)</td><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">half a day</td></tr></tbody></table><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 20px 0;"><tr><td style="background:#DC2626;border-radius:8px;"><a href="https://leave.example.com/apply?tab=plan" style="display:inline-block;padding:12px 22px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:8px;">View my plans</a></td></tr></table></td></tr>
+<tr><td style="padding:16px 24px;border-top:1px solid #E5E7EB;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:12px;line-height:18px;color:#6B7280;">Automatic message from LeaveApp. You receive it because of your role in the leave process.</td></tr>
+</table></td></tr></table>
+</body></html>",
+  "subject": "Approved: your planned leave, 7–11 Dec",
+  "text": "Your planned leave is approved
+
+Your plan for 7–11 Dec is approved.
+
+It was approved automatically because nobody decided it within 2 working days.
+
+Dates   7–11 Dec
+Totals  Casual leave 2.5 days · WFH 2 days
+
+Days in this plan
+  - Mon 7 Dec – Tue 8 Dec | Casual leave | 2 days
+  - Wed 9 Dec – Thu 10 Dec | WFH | 2 days
+  - Fri 11 Dec | Casual leave (first half) | half a day
+
+View my plans: https://leave.example.com/apply?tab=plan
+
+--
+Automatic message from LeaveApp. You receive it because of your role in the leave process.",
+}
+`;
+
+exports[`email templates plan-rejected renders subject, text and HTML (snapshot) 1`] = `
+{
+  "html": "<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>Your planned leave was not approved</title></head>
+<body style="margin:0;padding:0;background:#F3F4F6;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Priya Sharma did not approve your plan.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F3F4F6;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;">
+<tr><td style="background:#DC2626;border-radius:12px 12px 0 0;padding:16px 24px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:17px;font-weight:700;color:#FFFFFF;">LeaveApp</td></tr>
+<tr><td style="padding:24px;"><h1 style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:20px;line-height:28px;color:#111827;">Your planned leave was not approved</h1><p style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;line-height:22px;color:#374151;">Priya Sharma did not approve your plan for 7–11 Dec.</p><p style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;line-height:22px;color:#374151;">Any leave balance held for it has been released. You can submit a new plan.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 18px 0;border-top:1px solid #E5E7EB;border-bottom:1px solid #E5E7EB;"><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Dates</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">7–11 Dec</td></tr><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Totals</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">Casual leave 2.5 days · WFH 2 days</td></tr></table><table role="table" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 18px 0;border-collapse:collapse;"><caption style="text-align:left;padding:0 0 6px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;font-weight:600;color:#111827;">Days in this plan</caption><thead><tr><th align="left" scope="col" style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:13px;color:#6B7280;font-weight:600;border-bottom:1px solid #E5E7EB;">Dates</th><th align="left" scope="col" style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:13px;color:#6B7280;font-weight:600;border-bottom:1px solid #E5E7EB;">Type</th><th align="left" scope="col" style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:13px;color:#6B7280;font-weight:600;border-bottom:1px solid #E5E7EB;">Days</th></tr></thead><tbody><tr><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">Mon 7 Dec – Tue 8 Dec</td><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">Casual leave</td><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">2 days</td></tr><tr><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">Wed 9 Dec – Thu 10 Dec</td><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">WFH</td><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">2 days</td></tr><tr><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">Fri 11 Dec</td><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">Casual leave (first half)</td><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">half a day</td></tr></tbody></table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px 0;"><tr><td style="border-left:4px solid #E5E7EB;padding:6px 14px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#374151;"><span style="color:#6B7280;">Comment from Priya Sharma</span><br>Please move the leave to the week after.</td></tr></table><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 20px 0;"><tr><td style="background:#DC2626;border-radius:8px;"><a href="https://leave.example.com/apply?tab=plan" style="display:inline-block;padding:12px 22px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:8px;">View my plans</a></td></tr></table></td></tr>
+<tr><td style="padding:16px 24px;border-top:1px solid #E5E7EB;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:12px;line-height:18px;color:#6B7280;">Automatic message from LeaveApp. You receive it because of your role in the leave process. Reply to this email to write to Priya Sharma.</td></tr>
+</table></td></tr></table>
+</body></html>",
+  "subject": "Not approved: your planned leave, 7–11 Dec",
+  "text": "Your planned leave was not approved
+
+Priya Sharma did not approve your plan for 7–11 Dec.
+
+Any leave balance held for it has been released. You can submit a new plan.
+
+Dates   7–11 Dec
+Totals  Casual leave 2.5 days · WFH 2 days
+
+Days in this plan
+  - Mon 7 Dec – Tue 8 Dec | Casual leave | 2 days
+  - Wed 9 Dec – Thu 10 Dec | WFH | 2 days
+  - Fri 11 Dec | Casual leave (first half) | half a day
+
+Comment from Priya Sharma
+  "Please move the leave to the week after."
+
+View my plans: https://leave.example.com/apply?tab=plan
+
+--
+Automatic message from LeaveApp. You receive it because of your role in the leave process. Reply to this email to write to Priya Sharma.",
+}
+`;
+
+exports[`email templates plan-submitted renders subject, text and HTML (snapshot) 1`] = `
+{
+  "html": "<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>Planned leave from Puneet Arora</title></head>
+<body style="margin:0;padding:0;background:#F3F4F6;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Puneet Arora submitted a plan: Casual leave 2.5 days · WFH 2 days.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F3F4F6;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;">
+<tr><td style="background:#DC2626;border-radius:12px 12px 0 0;padding:16px 24px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:17px;font-weight:700;color:#FFFFFF;">LeaveApp</td></tr>
+<tr><td style="padding:24px;"><h1 style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:20px;line-height:28px;color:#111827;">Planned leave from Puneet Arora</h1><p style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;line-height:22px;color:#374151;">Puneet Arora submitted a plan for 7–11 Dec. It is decided as a whole: approve or reject all of it.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px 0;"><tr><td style="background:#FEF3C7;border-left:4px solid #D97706;padding:10px 14px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#92400E;">Some WFH days in this plan go over the monthly WFH limit.</td></tr></table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px 0;"><tr><td style="background:#DBEAFE;border-left:4px solid #2563EB;padding:10px 14px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#1E3A8A;">If nobody decides within 2 working days, this plan is approved automatically on Wed 2 Dec 2026, 10:30.</td></tr></table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 18px 0;border-top:1px solid #E5E7EB;border-bottom:1px solid #E5E7EB;"><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Employee</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">Puneet Arora</td></tr><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Dates</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">7–11 Dec</td></tr><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Totals</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">Casual leave 2.5 days · WFH 2 days</td></tr><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Reason</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">Family visit</td></tr></table><table role="table" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 18px 0;border-collapse:collapse;"><caption style="text-align:left;padding:0 0 6px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;font-weight:600;color:#111827;">Days in this plan</caption><thead><tr><th align="left" scope="col" style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:13px;color:#6B7280;font-weight:600;border-bottom:1px solid #E5E7EB;">Dates</th><th align="left" scope="col" style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:13px;color:#6B7280;font-weight:600;border-bottom:1px solid #E5E7EB;">Type</th><th align="left" scope="col" style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:13px;color:#6B7280;font-weight:600;border-bottom:1px solid #E5E7EB;">Days</th></tr></thead><tbody><tr><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">Mon 7 Dec – Tue 8 Dec</td><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">Casual leave</td><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">2 days</td></tr><tr><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">Wed 9 Dec – Thu 10 Dec</td><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">WFH</td><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">2 days</td></tr><tr><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">Fri 11 Dec</td><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">Casual leave (first half)</td><td style="padding:8px 10px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;border-bottom:1px solid #E5E7EB;">half a day</td></tr></tbody></table><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 20px 0;"><tr><td style="background:#DC2626;border-radius:8px;"><a href="https://leave.example.com/approvals?status=PENDING&amp;type=PLAN&amp;plan=22222222-2222-4222-8222-222222222222" style="display:inline-block;padding:12px 22px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:8px;">Review the plan</a></td></tr></table></td></tr>
+<tr><td style="padding:16px 24px;border-top:1px solid #E5E7EB;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:12px;line-height:18px;color:#6B7280;">Automatic message from LeaveApp. You receive it because of your role in the leave process. Reply to this email to write to Puneet Arora.</td></tr>
+</table></td></tr></table>
+</body></html>",
+  "subject": "Planned leave: Puneet, 7–11 Dec (4.5 days)",
+  "text": "Planned leave from Puneet Arora
+
+Puneet Arora submitted a plan for 7–11 Dec. It is decided as a whole: approve or reject all of it.
+
+! Some WFH days in this plan go over the monthly WFH limit.
+
+! If nobody decides within 2 working days, this plan is approved automatically on Wed 2 Dec 2026, 10:30.
+
+Employee  Puneet Arora
+Dates     7–11 Dec
+Totals    Casual leave 2.5 days · WFH 2 days
+Reason    Family visit
+
+Days in this plan
+  - Mon 7 Dec – Tue 8 Dec | Casual leave | 2 days
+  - Wed 9 Dec – Thu 10 Dec | WFH | 2 days
+  - Fri 11 Dec | Casual leave (first half) | half a day
+
+Review the plan: https://leave.example.com/approvals?status=PENDING&type=PLAN&plan=22222222-2222-4222-8222-222222222222
+
+--
+Automatic message from LeaveApp. You receive it because of your role in the leave process. Reply to this email to write to Puneet Arora.",
+}
+`;
+
+exports[`email templates request-approved renders subject, text and HTML (snapshot) 1`] = `
+{
+  "html": "<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>Your leave is approved</title></head>
+<body style="margin:0;padding:0;background:#F3F4F6;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Priya Sharma approved your Casual leave.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F3F4F6;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;">
+<tr><td style="background:#DC2626;border-radius:12px 12px 0 0;padding:16px 24px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:17px;font-weight:700;color:#FFFFFF;">LeaveApp</td></tr>
+<tr><td style="padding:24px;"><h1 style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:20px;line-height:28px;color:#111827;">Your leave is approved</h1><p style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;line-height:22px;color:#374151;">Priya Sharma approved your Casual leave for 10–11 Dec.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 18px 0;border-top:1px solid #E5E7EB;border-bottom:1px solid #E5E7EB;"><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Type</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">Casual leave</td></tr><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Dates</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">10–11 Dec</td></tr><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Working days</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">2 days</td></tr><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Reason</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">Sister&#39;s wedding</td></tr></table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px 0;"><tr><td style="border-left:4px solid #E5E7EB;padding:6px 14px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#374151;"><span style="color:#6B7280;">Comment from Priya Sharma</span><br>Enjoy the wedding!</td></tr></table><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 20px 0;"><tr><td style="background:#DC2626;border-radius:8px;"><a href="https://leave.example.com/apply" style="display:inline-block;padding:12px 22px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:8px;">View my requests</a></td></tr></table></td></tr>
+<tr><td style="padding:16px 24px;border-top:1px solid #E5E7EB;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:12px;line-height:18px;color:#6B7280;">Automatic message from LeaveApp. You receive it because of your role in the leave process. Reply to this email to write to Priya Sharma.</td></tr>
+</table></td></tr></table>
+</body></html>",
+  "subject": "Approved: Casual leave, 10–11 Dec",
+  "text": "Your leave is approved
+
+Priya Sharma approved your Casual leave for 10–11 Dec.
+
+Type          Casual leave
+Dates         10–11 Dec
+Working days  2 days
+Reason        Sister's wedding
+
+Comment from Priya Sharma
+  "Enjoy the wedding!"
+
+View my requests: https://leave.example.com/apply
+
+--
+Automatic message from LeaveApp. You receive it because of your role in the leave process. Reply to this email to write to Priya Sharma.",
+}
+`;
+
+exports[`email templates request-rejected renders subject, text and HTML (snapshot) 1`] = `
+{
+  "html": "<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>Your leave request was not approved</title></head>
+<body style="margin:0;padding:0;background:#F3F4F6;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Priya Sharma did not approve your Casual leave.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F3F4F6;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;">
+<tr><td style="background:#DC2626;border-radius:12px 12px 0 0;padding:16px 24px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:17px;font-weight:700;color:#FFFFFF;">LeaveApp</td></tr>
+<tr><td style="padding:24px;"><h1 style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:20px;line-height:28px;color:#111827;">Your leave request was not approved</h1><p style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;line-height:22px;color:#374151;">Priya Sharma did not approve your Casual leave for 10–11 Dec.</p><p style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;line-height:22px;color:#374151;">Any leave balance held for it has been released.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 18px 0;border-top:1px solid #E5E7EB;border-bottom:1px solid #E5E7EB;"><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Type</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">Casual leave</td></tr><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Dates</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">10–11 Dec</td></tr><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Working days</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">2 days</td></tr><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Reason</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">Sister&#39;s wedding</td></tr></table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px 0;"><tr><td style="border-left:4px solid #E5E7EB;padding:6px 14px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#374151;"><span style="color:#6B7280;">Comment from Priya Sharma</span><br>Quarter-end close that week, sorry.</td></tr></table><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 20px 0;"><tr><td style="background:#DC2626;border-radius:8px;"><a href="https://leave.example.com/apply" style="display:inline-block;padding:12px 22px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:8px;">View my requests</a></td></tr></table></td></tr>
+<tr><td style="padding:16px 24px;border-top:1px solid #E5E7EB;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:12px;line-height:18px;color:#6B7280;">Automatic message from LeaveApp. You receive it because of your role in the leave process. Reply to this email to write to Priya Sharma.</td></tr>
+</table></td></tr></table>
+</body></html>",
+  "subject": "Not approved: Casual leave, 10–11 Dec",
+  "text": "Your leave request was not approved
+
+Priya Sharma did not approve your Casual leave for 10–11 Dec.
+
+Any leave balance held for it has been released.
+
+Type          Casual leave
+Dates         10–11 Dec
+Working days  2 days
+Reason        Sister's wedding
+
+Comment from Priya Sharma
+  "Quarter-end close that week, sorry."
+
+View my requests: https://leave.example.com/apply
+
+--
+Automatic message from LeaveApp. You receive it because of your role in the leave process. Reply to this email to write to Priya Sharma.",
+}
+`;
+
+exports[`email templates request-submitted renders subject, text and HTML (snapshot) 1`] = `
+{
+  "html": "<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>New leave request from Puneet Arora</title></head>
+<body style="margin:0;padding:0;background:#F3F4F6;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Puneet Arora asks for Casual leave, 10–11 Dec.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F3F4F6;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;">
+<tr><td style="background:#DC2626;border-radius:12px 12px 0 0;padding:16px 24px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:17px;font-weight:700;color:#FFFFFF;">LeaveApp</td></tr>
+<tr><td style="padding:24px;"><h1 style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:20px;line-height:28px;color:#111827;">New leave request from Puneet Arora</h1><p style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;line-height:22px;color:#374151;">Puneet Arora has asked for Casual leave and is waiting for a decision.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 18px 0;border-top:1px solid #E5E7EB;border-bottom:1px solid #E5E7EB;"><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Employee</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">Puneet Arora</td></tr><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Type</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">Casual leave</td></tr><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Dates</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">10–11 Dec</td></tr><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Working days</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">2 days</td></tr><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Reason</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">Sister&#39;s wedding</td></tr></table><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 20px 0;"><tr><td style="background:#DC2626;border-radius:8px;"><a href="https://leave.example.com/approvals?status=PENDING&amp;id=11111111-1111-4111-8111-111111111111" style="display:inline-block;padding:12px 22px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:8px;">Review the request</a></td></tr></table></td></tr>
+<tr><td style="padding:16px 24px;border-top:1px solid #E5E7EB;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:12px;line-height:18px;color:#6B7280;">Automatic message from LeaveApp. You receive it because of your role in the leave process. Reply to this email to write to Puneet Arora.</td></tr>
+</table></td></tr></table>
+</body></html>",
+  "subject": "Leave request: Puneet, Casual leave, 10–11 Dec",
+  "text": "New leave request from Puneet Arora
+
+Puneet Arora has asked for Casual leave and is waiting for a decision.
+
+Employee      Puneet Arora
+Type          Casual leave
+Dates         10–11 Dec
+Working days  2 days
+Reason        Sister's wedding
+
+Review the request: https://leave.example.com/approvals?status=PENDING&id=11111111-1111-4111-8111-111111111111
+
+--
+Automatic message from LeaveApp. You receive it because of your role in the leave process. Reply to this email to write to Puneet Arora.",
+}
+`;
+
+exports[`email templates test-email renders subject, text and HTML (snapshot) 1`] = `
+{
+  "html": "<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>Email delivery is working</title></head>
+<body style="margin:0;padding:0;background:#F3F4F6;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Email delivery is working.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F3F4F6;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;">
+<tr><td style="background:#DC2626;border-radius:12px 12px 0 0;padding:16px 24px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:17px;font-weight:700;color:#FFFFFF;">LeaveApp</td></tr>
+<tr><td style="padding:24px;"><h1 style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:20px;line-height:28px;color:#111827;">Email delivery is working</h1><p style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;line-height:22px;color:#374151;">This test email was sent by Asha Admin from the LeaveApp settings.</p><p style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;line-height:22px;color:#374151;">If you can read this, the Google Workspace setup is complete.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 18px 0;border-top:1px solid #E5E7EB;border-bottom:1px solid #E5E7EB;"><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Sent at</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">Mon 30 Nov 2026, 10:30</td></tr><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Transport</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">console</td></tr></table><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 20px 0;"><tr><td style="background:#DC2626;border-radius:8px;"><a href="https://leave.example.com/" style="display:inline-block;padding:12px 22px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:8px;">Open LeaveApp</a></td></tr></table></td></tr>
+<tr><td style="padding:16px 24px;border-top:1px solid #E5E7EB;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:12px;line-height:18px;color:#6B7280;">Automatic message from LeaveApp. Please do not reply.</td></tr>
+</table></td></tr></table>
+</body></html>",
+  "subject": "LeaveApp test email",
+  "text": "Email delivery is working
+
+This test email was sent by Asha Admin from the LeaveApp settings.
+
+If you can read this, the Google Workspace setup is complete.
+
+Sent at    Mon 30 Nov 2026, 10:30
+Transport  console
+
+Open LeaveApp: https://leave.example.com/
+
+--
+Automatic message from LeaveApp. Please do not reply.",
+}
+`;

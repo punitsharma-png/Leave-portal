@@ -1,0 +1,347 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RequestType {
+  LEAVE
+  WFH
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum HalfDaySession {
+  FIRST_HALF
+  SECOND_HALF
+}
+
+enum PlanStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum LocationStatus {
+  OK
+  DENIED
+  UNAVAILABLE
+  TIMEOUT
+}
+
+enum DurationStatus {
+  SHORT
+  EXACT
+  EXTRA
+}
+
+enum DayType {
+  WORKING
+  WEEKEND
+  HOLIDAY
+  LEAVE
+  WFH
+}
+
+enum EmailStatus {
+  QUEUED
+  SENDING
+  SENT
+  FAILED
+}
+
+model Role {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  permissions String[]
+  isSystem    Boolean  @default(false)
+  users       User[]
+}
+
+model User {
+  id                  String               @id @default(uuid())
+  empCode             String               @unique
+  name                String
+  email               String               @unique
+  mobile              String?
+  dob                 DateTime?            @db.Date
+  department          String?
+  designation         String?
+  joiningDate         DateTime?            @db.Date
+  passwordHash        String
+  roleId              Int
+  role                Role                 @relation(fields: [roleId], references: [id])
+  isActive            Boolean              @default(true)
+  /// Set on an HR/Admin staff account: the same person's employee account (used to take leave/WFH).
+  linkedUserId        String?              @unique
+  linkedUser          User?                @relation("LinkedAccount", fields: [linkedUserId], references: [id], onDelete: SetNull)
+  /// The staff account that links to this employee account, if any.
+  linkedFrom          User?                @relation("LinkedAccount")
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  balances            LeaveBalance[]
+  requests            Request[]
+  approvals           Approval[]
+  auditLogs           AuditLog[]
+  notifications       Notification[]
+  leavePlans          LeavePlan[]          @relation("PlanOwner")
+  decidedPlans        LeavePlan[]          @relation("PlanDecidedBy")
+  /// set when the password was last changed (reset link, Admin reset); sessions older than a reset are revoked
+  passwordChangedAt   DateTime?
+  /// a new account must change its initial password at first login (setting forcePasswordChangeOnFirstLogin)
+  mustChangePassword  Boolean              @default(false)
+  /// when the employee accepted the location notice at their first check-in
+  attendanceConsentAt DateTime?
+  /// bumped to revoke every existing session of this user (tokens carry the version they were issued with)
+  tokenVersion        Int                  @default(0)
+  attendance          AttendanceRecord[]
+  passwordResetTokens PasswordResetToken[]
+}
+
+model LeaveType {
+  id           Int            @id @default(autoincrement())
+  name         String         @unique
+  defaultDays  Decimal        @db.Decimal(4, 1)
+  /// false = no quota, never touches LeaveBalance (e.g. Unpaid); only days taken are tracked
+  hasBalance   Boolean        @default(true)
+  isPaid       Boolean        @default(true)
+  /// unused days of this type carry forward at the year-end rollover
+  carryForward Boolean        @default(false)
+  maxCarryDays Decimal        @default(0) @db.Decimal(4, 1)
+  isActive     Boolean        @default(true)
+  balances     LeaveBalance[]
+  requests     Request[]
+}
+
+// remaining = allocated + carriedForward - used - pending
+model LeaveBalance {
+  id             Int                 @id @default(autoincrement())
+  userId         String
+  leaveTypeId    Int
+  year           Int
+  allocated      Decimal             @db.Decimal(4, 1)
+  carriedForward Decimal             @default(0) @db.Decimal(4, 1)
+  used           Decimal             @default(0) @db.Decimal(4, 1)
+  pending        Decimal             @default(0) @db.Decimal(4, 1)
+  user           User                @relation(fields: [userId], references: [id])
+  leaveType      LeaveType           @relation(fields: [leaveTypeId], references: [id])
+  adjustments    BalanceAdjustment[]
+
+  @@unique([userId, leaveTypeId, year])
+}
+
+model BalanceAdjustment {
+  id          String       @id @default(uuid())
+  balanceId   Int
+  changedById String
+  delta       Decimal      @db.Decimal(4, 1)
+  reason      String
+  createdAt   DateTime     @default(now())
+  balance     LeaveBalance @relation(fields: [balanceId], references: [id])
+}
+
+model Request {
+  id              String          @id @default(uuid())
+  userId          String
+  type            RequestType
+  leaveTypeId     Int?
+  startDate       DateTime        @db.Date
+  endDate         DateTime        @db.Date
+  isHalfDay       Boolean         @default(false)
+  halfDaySession  HalfDaySession?
+  totalDays       Decimal         @db.Decimal(4, 1)
+  reason          String?
+  status          RequestStatus   @default(PENDING)
+  overBalance     Boolean         @default(false)
+  /// WFH: this request takes the employee over wfhMonthlyLimit in at least one month
+  exceedsWfhLimit Boolean         @default(false)
+  onBehalfById    String?
+  /// set when this request is one segment of a planned leave
+  planId          String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  user            User            @relation(fields: [userId], references: [id])
+  leaveType       LeaveType?      @relation(fields: [leaveTypeId], references: [id])
+  plan            LeavePlan?      @relation(fields: [planId], references: [id])
+  approvals       Approval[]
+
+  @@index([planId])
+  @@index([userId, status])
+  @@index([status, createdAt])
+  @@index([startDate, endDate])
+}
+
+model Approval {
+  id          String        @id @default(uuid())
+  requestId   String
+  /// null for an automatic decision (planned leave auto-approval)
+  approverId  String?
+  status      RequestStatus
+  comments    String?
+  isAutomatic Boolean       @default(false)
+  /// the plan decision this row belongs to (one row per segment)
+  planId      String?
+  actedAt     DateTime      @default(now())
+  request     Request       @relation(fields: [requestId], references: [id])
+  approver    User?         @relation(fields: [approverId], references: [id], onDelete: Restrict)
+  plan        LeavePlan?    @relation(fields: [planId], references: [id])
+
+  @@index([planId])
+}
+
+/// A multi-day plan mixing Leave, WFH and Office days, decided once. Its segments are Requests.
+model LeavePlan {
+  id                       String     @id @default(uuid())
+  userId                   String
+  reason                   String?
+  startDate                DateTime   @db.Date
+  endDate                  DateTime   @db.Date
+  status                   PlanStatus @default(PENDING)
+  submittedAt              DateTime   @default(now())
+  /// source of truth for auto-approval (the BullMQ delayed job is only the timer)
+  autoApproveAt            DateTime?
+  decidedAt                DateTime?
+  /// null when decided automatically
+  decidedById              String?
+  autoApproved             Boolean    @default(false)
+  decisionNote             String?
+  autoApproveSkippedReason String?
+  user                     User       @relation("PlanOwner", fields: [userId], references: [id])
+  decidedBy                User?      @relation("PlanDecidedBy", fields: [decidedById], references: [id])
+  requests                 Request[]
+  approvals                Approval[]
+
+  @@index([status, autoApproveAt])
+  @@index([userId, status])
+}
+
+model EmailLog {
+  id                String      @id @default(uuid())
+  template          String
+  toAddresses       String[]
+  bccAddresses      String[]
+  subject           String
+  status            EmailStatus @default(QUEUED)
+  attempts          Int         @default(0)
+  lastError         String?
+  providerMessageId String?
+  requestId         String?
+  planId            String?
+  /// template data, so a retry can re-render
+  payload           Json
+  queuedAt          DateTime    @default(now())
+  sentAt            DateTime?
+
+  @@index([status, queuedAt])
+}
+
+model Holiday {
+  id          Int      @id @default(autoincrement())
+  date        DateTime @unique @db.Date
+  name        String
+  year        Int
+  createdById String?
+
+  @@index([year])
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  /// null = the system (e.g. planned leave auto-approval)
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+}
+
+model Notification {
+  id          String    @id @default(uuid())
+  recipientId String
+  requestId   String?
+  planId      String?
+  /// event name, e.g. "request.approved"
+  type        String
+  title       String
+  message     String
+  /// in-app path to open, e.g. /approvals?status=PENDING&request=<id>
+  link        String?
+  data        Json?
+  isRead      Boolean   @default(false)
+  readAt      DateTime?
+  /// <event>:<entityId>:<recipientId>, so a retried job never creates a duplicate
+  dedupeKey   String?   @unique
+  createdAt   DateTime  @default(now())
+  recipient   User      @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, isRead, createdAt])
+  @@index([requestId])
+  @@index([planId])
+}
+
+/// One check-in and one check-out per employee per company-local day. Absent days are never
+/// stored: they are derived when the calendar is read.
+model AttendanceRecord {
+  id                     String          @id @default(uuid())
+  userId                 String
+  /// the day in the company time zone, decided on the server
+  date                   DateTime        @db.Date
+  checkInAt              DateTime
+  checkInLat             Decimal?        @db.Decimal(9, 6)
+  checkInLng             Decimal?        @db.Decimal(9, 6)
+  checkInAccuracyM       Float?
+  checkInLocationStatus  LocationStatus
+  checkOutAt             DateTime?
+  checkOutLat            Decimal?        @db.Decimal(9, 6)
+  checkOutLng            Decimal?        @db.Decimal(9, 6)
+  checkOutAccuracyM      Float?
+  checkOutLocationStatus LocationStatus?
+  /// results are saved at check-out so later setting changes never rewrite history
+  workedMinutes          Int?
+  requiredMinutes        Int?
+  toleranceMinutes       Int?
+  varianceMinutes        Int?
+  durationStatus         DurationStatus?
+  dayType                DayType
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+  user                   User            @relation(fields: [userId], references: [id])
+
+  @@unique([userId, date])
+  @@index([date])
+}
+
+/// Only the SHA-256 hash of the emailed token is stored, never the token itself.
+model PasswordResetToken {
+  id          String    @id @default(uuid())
+  userId      String
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  usedAt      DateTime?
+  requestedIp String?
+  createdAt   DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
