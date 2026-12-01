@@ -3,16 +3,19 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { ApprovalsModule } from './approvals/approvals.module';
+import { AttendanceModule } from './attendance/attendance.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { BalancesModule } from './balances/balances.module';
 import { CalendarModule } from './calendar/calendar.module';
+import { CompOffModule } from './comp-off/comp-off.module';
 import { HolidaysModule } from './holidays/holidays.module';
 import { LeavePlansModule } from './leave-plans/leave-plans.module';
 import { LeaveTypesModule } from './leave-types/leave-types.module';
 import { MailModule } from './mail/mail.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { ReportsModule } from './reports/reports.module';
 import { RolloverModule } from './rollover/rollover.module';
 import { WfhLimitModule } from './requests/wfh-limit.module';
 import { RequestsModule } from './requests/requests.module';
@@ -54,9 +57,12 @@ import { UsersModule } from './users/users.module';
     RequestsModule,
     LeavePlansModule,
     ApprovalsModule,
+    AttendanceModule,
     DashboardModule,
     UsersModule,
     RolloverModule,
+    ReportsModule,
+    CompOffModule,
     MailModule,
     MaintenanceModule,
   ],

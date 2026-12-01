@@ -1,7 +1,8 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Eye, EyeOff, Loader2, LogIn } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2, LogIn } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -11,14 +12,6 @@ import { FullPageLoader } from '@/auth/guards';
 import { homePath, safeNext } from '@/auth/navigation';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import {
   Form,
   FormControl,
@@ -42,7 +35,7 @@ export function LoginPage() {
   const next = safeNext(useSearchParams().get('next'));
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
-  const [forgotOpen, setForgotOpen] = useState(false);
+  const resetSuccess = useSearchParams().get('reset') === '1';
 
   const form = useForm<LoginForm>({
     resolver: zodResolver(schema),
@@ -83,6 +76,15 @@ export function LoginPage() {
             <p className="text-sm text-muted-foreground">Sign in to continue</p>
           </div>
         </div>
+
+        {resetSuccess && (
+          <Alert className="mb-5 border-approved/40 bg-approved-tint text-approved-text">
+            <CheckCircle2 aria-hidden />
+            <AlertDescription>
+              Your password was updated. Sign in with your new password.
+            </AlertDescription>
+          </Alert>
+        )}
 
         {serverError && (
           <Alert variant="destructive" className="mb-5">
@@ -145,13 +147,8 @@ export function LoginPage() {
             />
 
             <div className="flex justify-end">
-              <Button
-                type="button"
-                variant="link"
-                className="h-11 px-0"
-                onClick={() => setForgotOpen(true)}
-              >
-                Forgot password?
+              <Button asChild variant="link" className="h-11 px-0">
+                <Link href="/forgot-password">Forgot password?</Link>
               </Button>
             </div>
 
@@ -166,23 +163,6 @@ export function LoginPage() {
           </form>
         </Form>
       </main>
-
-      <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Forgot your password?</DialogTitle>
-            <DialogDescription>
-              Self-service password reset is coming soon. For now, ask an administrator to reset
-              your password from the Users page.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button className="h-11" onClick={() => setForgotOpen(false)}>
-              OK
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

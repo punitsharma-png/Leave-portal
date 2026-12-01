@@ -1,8 +1,21 @@
 'use client';
 
 import { addMonths, format } from 'date-fns';
-import { ChevronLeft, ChevronRight, EyeOff, Home, PartyPopper, Plane, Users } from 'lucide-react';
+import {
+  CalendarPlus,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  EyeOff,
+  Home,
+  PartyPopper,
+  Plane,
+  RefreshCw,
+  Users,
+} from 'lucide-react';
 import { type KeyboardEvent, type ReactNode, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { api, errorMessage } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
@@ -67,6 +80,7 @@ export function TeamCalendar({ title = 'Company calendar' }: { title?: string })
           >
             Today
           </Button>
+          <IcalButton />
         </div>
       </CardHeader>
 
@@ -91,6 +105,82 @@ export function TeamCalendar({ title = 'Company calendar' }: { title?: string })
       </CardContent>
       <Legend />
     </Card>
+  );
+}
+
+function IcalButton() {
+  const [open, setOpen] = useState(false);
+  const [url, setUrl] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = async (rotate = false) => {
+    setBusy(true);
+    try {
+      const res = rotate
+        ? (await api.post<{ path: string }>('/calendar/ical-token/rotate', {})).data
+        : (await api.get<{ path: string }>('/calendar/ical-url')).data;
+      const full =
+        typeof window !== 'undefined' ? `${window.location.origin}${res.path}` : res.path;
+      setUrl(full);
+      if (rotate) toast.success('Calendar link rotated');
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next && !url) void load(false);
+      }}
+    >
+      <PopoverTrigger asChild>
+        <Button variant="outline" size="sm" className="h-11">
+          <CalendarPlus className="size-4" aria-hidden /> Sync (.ics)
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80 space-y-3">
+        <p className="text-sm font-medium text-ink">Calendar subscription (.ics)</p>
+        <p className="text-xs text-muted-foreground">
+          Subscribe in Google Calendar or Outlook to view holidays and approved leave.
+        </p>
+        <input
+          type="text"
+          readOnly
+          value={busy ? 'Loading...' : (url ?? '')}
+          aria-label="iCal subscription URL"
+          className="h-9 w-full rounded-md border bg-muted/40 px-2 text-xs text-ink"
+        />
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            className="flex-1"
+            disabled={!url || busy}
+            onClick={() => {
+              if (!url) return;
+              void navigator.clipboard?.writeText(url);
+              toast.success('Copied calendar URL');
+            }}
+          >
+            <Copy className="size-3.5" /> Copy URL
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => void load(true)}
+            title="Regenerate URL"
+          >
+            <RefreshCw className="size-3.5" /> Rotate
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 

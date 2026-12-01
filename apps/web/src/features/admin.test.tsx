@@ -38,6 +38,7 @@ const KARAN: UserView = {
   createdAt: '2026-01-01T00:00:00Z',
   role: { id: 3, name: 'EMPLOYEE', isSystem: true },
   isTracked: true,
+  manager: null,
   linkedAccount: null,
   linkedFrom: null,
 };

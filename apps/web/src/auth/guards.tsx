@@ -31,6 +31,8 @@ export function RequireAuth({ children }: { children: ReactNode }) {
       const query = search.toString();
       const next = `${pathname}${query ? `?${query}` : ''}`;
       router.replace(`/login?next=${encodeURIComponent(next)}`);
+    } else if (!loading && user?.mustChangePassword && pathname !== '/profile') {
+      router.replace('/profile?forcePasswordChange=1');
     }
   }, [loading, user, pathname, search, router]);
 

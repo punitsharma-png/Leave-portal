@@ -118,6 +118,7 @@ export class ApprovalsService {
         AND: [decidable.where, flag],
         status,
         user: {
+          ...(query.scope === 'team' ? { managerId: actor.id } : {}),
           ...(query.department ? { department: query.department } : {}),
           ...(query.q
             ? {
@@ -156,6 +157,7 @@ export class ApprovalsService {
       planId: null,
       status: query.status ?? 'PENDING',
       user: {
+        ...(query.scope === 'team' ? { managerId: actor.id } : {}),
         ...(query.department ? { department: query.department } : {}),
         ...(query.q
           ? {

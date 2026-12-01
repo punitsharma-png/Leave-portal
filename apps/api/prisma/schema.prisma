@@ -59,6 +59,12 @@ enum EmailStatus {
   FAILED
 }
 
+enum CompOffStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model Role {
   id          Int      @id @default(autoincrement())
   name        String   @unique
@@ -87,6 +93,12 @@ model User {
   linkedUser          User?                @relation("LinkedAccount", fields: [linkedUserId], references: [id], onDelete: SetNull)
   /// The staff account that links to this employee account, if any.
   linkedFrom          User?                @relation("LinkedAccount")
+  /// Optional reporting manager for team-scoped approvals.
+  managerId           String?
+  manager             User?                @relation("UserManager", fields: [managerId], references: [id], onDelete: SetNull)
+  directReports       User[]               @relation("UserManager")
+  /// Private per-user token for subscribing to the read-only iCal (.ics) feed.
+  icalToken           String?              @unique
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
   balances            LeaveBalance[]
@@ -96,6 +108,8 @@ model User {
   notifications       Notification[]
   leavePlans          LeavePlan[]          @relation("PlanOwner")
   decidedPlans        LeavePlan[]          @relation("PlanDecidedBy")
+  compOffGrants       CompOffGrant[]       @relation("CompOffOwner")
+  decidedCompOffs     CompOffGrant[]       @relation("CompOffDecidedBy")
   /// set when the password was last changed (reset link, Admin reset); sessions older than a reset are revoked
   passwordChangedAt   DateTime?
   /// a new account must change its initial password at first login (setting forcePasswordChangeOnFirstLogin)
@@ -106,6 +120,8 @@ model User {
   tokenVersion        Int                  @default(0)
   attendance          AttendanceRecord[]
   passwordResetTokens PasswordResetToken[]
+
+  @@index([managerId])
 }
 
 model LeaveType {
@@ -344,4 +360,26 @@ model PasswordResetToken {
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+/// Compensatory off earned for working on a weekend or holiday; credits leave balance on approval.
+model CompOffGrant {
+  id           String        @id @default(uuid())
+  userId       String
+  workDate     DateTime      @db.Date
+  days         Decimal       @db.Decimal(4, 1)
+  reason       String
+  status       CompOffStatus @default(PENDING)
+  leaveTypeId  Int?
+  decidedById  String?
+  decidedAt    DateTime?
+  decisionNote String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  user         User          @relation("CompOffOwner", fields: [userId], references: [id])
+  decidedBy    User?         @relation("CompOffDecidedBy", fields: [decidedById], references: [id], onDelete: Restrict)
+
+  @@unique([userId, workDate])
+  @@index([userId, status])
+  @@index([status, createdAt])
 }

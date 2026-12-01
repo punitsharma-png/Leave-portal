@@ -215,6 +215,11 @@ function TopBar() {
               <UserRound /> {user.designation ?? 'Employee'}
               {user.department ? `, ${user.department}` : ''}
             </DropdownMenuItem>
+            <DropdownMenuItem asChild className="min-h-11">
+              <Link href="/profile">
+                <UserRound /> Profile &amp; password
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuItem className="min-h-11" onSelect={() => void signOut()}>
               <LogOut /> Sign out
             </DropdownMenuItem>

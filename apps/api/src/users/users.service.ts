@@ -32,6 +32,7 @@ const USER_SELECT = {
   isActive: true,
   createdAt: true,
   role: { select: { id: true, name: true, isSystem: true, permissions: true } },
+  manager: { select: { id: true, name: true, email: true } },
   linkedUser: { select: { id: true, name: true, email: true, isActive: true } },
   linkedFrom: { select: { id: true, name: true, email: true, isActive: true } },
 } satisfies Prisma.UserSelect;
@@ -52,6 +53,7 @@ export interface UserView {
   role: { id: number; name: string; isSystem: boolean };
   /** role applies for leave: counted in headcount/presence, holds balances */
   isTracked: boolean;
+  manager: { id: string; name: string; email: string } | null;
   /** staff account: the same person's employee account */
   linkedAccount: LinkedAccountView | null;
   /** employee account: the staff account that links to it */
@@ -85,13 +87,14 @@ export interface BalanceView {
   }[];
 }
 
-const toView = ({ role, linkedUser, linkedFrom, ...u }: UserRow): UserView => ({
+const toView = ({ role, manager, linkedUser, linkedFrom, ...u }: UserRow): UserView => ({
   ...u,
   dob: u.dob ? toIsoDate(u.dob) : null,
   joiningDate: u.joiningDate ? toIsoDate(u.joiningDate) : null,
   createdAt: u.createdAt.toISOString(),
   role: { id: role.id, name: role.name, isSystem: role.isSystem },
   isTracked: roleIsTracked(role.permissions),
+  manager,
   linkedAccount: linkedUser,
   linkedFrom,
 });
@@ -152,6 +155,7 @@ export class UsersService {
     await this.assertUnique(dto.email, dto.empCode);
     const role = await this.prisma.role.findUnique({ where: { id: dto.roleId } });
     if (!role) throw new BadRequestException('Choose a valid role');
+    if (dto.managerId) await this.assertValidManager(dto.managerId);
     this.assertPasswordAllowed(dto.password, dto.email);
     const passwordHash = await hashPassword(dto.password);
     const year = this.currentYear();
@@ -167,6 +171,7 @@ export class UsersService {
           department: dto.department ?? null,
           designation: dto.designation ?? null,
           joiningDate: date(dto.joiningDate) ?? null,
+          managerId: dto.managerId ?? null,
           passwordHash,
           // Setting forcePasswordChangeOnFirstLogin: the initial password must be replaced at first login.
           mustChangePassword: this.settings.get('forcePasswordChangeOnFirstLogin'),
@@ -198,6 +203,9 @@ export class UsersService {
   async update(id: string, dto: UpdateUserDto, actor: AuthUser): Promise<UserView> {
     const before = await this.get(id);
     await this.assertUnique(dto.email, dto.empCode, id);
+    if (dto.managerId !== undefined && dto.managerId !== null) {
+      await this.assertValidManager(dto.managerId, id);
+    }
     await this.prisma.$transaction(async (tx) => {
       await tx.user.update({
         where: { id },
@@ -210,6 +218,7 @@ export class UsersService {
           ...(dto.department !== undefined ? { department: dto.department } : {}),
           ...(dto.designation !== undefined ? { designation: dto.designation } : {}),
           ...(dto.joiningDate !== undefined ? { joiningDate: date(dto.joiningDate) } : {}),
+          ...(dto.managerId !== undefined ? { managerId: dto.managerId } : {}),
         },
       });
       const changed = Object.keys(dto).filter(
@@ -340,41 +349,7 @@ export class UsersService {
   ): Promise<{ year: number; balances: BalanceView[] }> {
     await this.get(userId);
     const y = year ?? this.currentYear();
-    await this.prisma.$transaction((tx) => this.ledger.ensureYearForTracked(tx, [userId], y));
-    const rows = await this.prisma.leaveBalance.findMany({
-      where: { userId, year: y },
-      include: { leaveType: true, adjustments: { orderBy: { createdAt: 'desc' } } },
-      orderBy: { leaveTypeId: 'asc' },
-    });
-    const changerIds = [...new Set(rows.flatMap((r) => r.adjustments.map((a) => a.changedById)))];
-    const changers = await this.prisma.user.findMany({
-      where: { id: { in: changerIds } },
-      select: { id: true, name: true },
-    });
-    const nameOf = new Map(changers.map((c) => [c.id, c.name]));
-    return {
-      year: y,
-      balances: rows.map((b) => ({
-        id: b.id,
-        leaveTypeId: b.leaveTypeId,
-        leaveType: b.leaveType.name,
-        leaveTypeActive: b.leaveType.isActive,
-        year: b.year,
-        allocated: Number(b.allocated),
-        carriedForward: Number(b.carriedForward),
-        used: Number(b.used),
-        pending: Number(b.pending),
-        remaining:
-          Number(b.allocated) + Number(b.carriedForward) - Number(b.used) - Number(b.pending),
-        adjustments: b.adjustments.map((a) => ({
-          id: a.id,
-          delta: Number(a.delta),
-          reason: a.reason,
-          createdAt: a.createdAt.toISOString(),
-          changedBy: nameOf.get(a.changedById) ?? 'Unknown',
-        })),
-      })),
-    };
+    return this.ledger.listForUser(this.prisma, userId, y);
   }
 
   /** Adds / removes allocated days with a reason; stored as a BalanceAdjustment and audit-logged. */
@@ -511,5 +486,28 @@ export class UsersService {
       where: { isActive: true, id: { not: exceptId }, role: { name: SYSTEM_ROLES.ADMIN } },
     });
     if (others === 0) throw new ConflictException('At least one active Admin is required');
+  }
+
+  /** Ensures manager exists, is not self, and does not create a reporting cycle. */
+  private async assertValidManager(managerId: string, employeeId?: string): Promise<void> {
+    if (employeeId && managerId === employeeId) {
+      throw new BadRequestException('An employee cannot be their own reporting manager');
+    }
+    let cursor: string | null = managerId;
+    const seen = new Set<string>();
+    while (cursor) {
+      if (employeeId && cursor === employeeId) {
+        throw new BadRequestException('Reporting manager hierarchy cannot form a cycle');
+      }
+      if (seen.has(cursor)) break;
+      seen.add(cursor);
+      const row: { id: string; managerId: string | null } | null =
+        await this.prisma.user.findUnique({
+          where: { id: cursor },
+          select: { id: true, managerId: true },
+        });
+      if (!row) throw new BadRequestException('Choose a valid reporting manager');
+      cursor = row.managerId;
+    }
   }
 }

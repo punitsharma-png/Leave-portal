@@ -89,6 +89,11 @@ export class ApprovalsQueryDto {
   @IsOptional()
   @Matches(ISO_DATE, { message: 'to must be YYYY-MM-DD' })
   to?: string;
+
+  @ApiPropertyOptional({ enum: ['all', 'team'], default: 'all' })
+  @IsOptional()
+  @IsIn(['all', 'team'])
+  scope?: 'all' | 'team';
 }
 
 export class ApproveDto {

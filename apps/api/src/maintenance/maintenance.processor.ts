@@ -3,6 +3,7 @@ import { Inject, type OnModuleInit } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import type { Job, Queue } from 'bullmq';
 import { queueConfig } from '../config/queue.config';
+import { AttendanceService } from '../attendance/attendance.service';
 import { EmailLogService } from '../mail/email-log.service';
 import { MailService } from '../mail/mail.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -14,6 +15,7 @@ import { SettingsService } from '../settings/settings.service';
 export interface PurgeResult {
   notifications: number;
   emailLogs: number;
+  attendanceLocations: number;
 }
 
 /** EmailLog rows are kept this long. */
@@ -31,6 +33,7 @@ export class MaintenanceProcessor extends GatedWorkerHost implements OnModuleIni
     private readonly notifications: NotificationsService,
     private readonly mail: MailService,
     private readonly emailLogs: EmailLogService,
+    private readonly attendance: AttendanceService,
     private readonly settings: SettingsService,
   ) {
     super(queueSettings);
@@ -79,11 +82,15 @@ export class MaintenanceProcessor extends GatedWorkerHost implements OnModuleIni
       now,
     );
     const emailLogs = await this.emailLogs.purge(EMAIL_LOG_RETENTION_DAYS, now);
-    if (notifications + emailLogs > 0) {
+    const attendanceLocations = await this.attendance.purgeOldLocations(
+      this.settings.get('attendanceLocationRetentionDays'),
+      now,
+    );
+    if (notifications + emailLogs + attendanceLocations > 0) {
       this.logger.log(
-        `Purged ${notifications} read notification(s), ${emailLogs} email log row(s)`,
+        `Purged ${notifications} read notification(s), ${emailLogs} email log row(s), ${attendanceLocations} attendance location(s)`,
       );
     }
-    return { notifications, emailLogs };
+    return { notifications, emailLogs, attendanceLocations };
   }
 }

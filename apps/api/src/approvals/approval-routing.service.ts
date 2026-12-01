@@ -57,6 +57,7 @@ export class ApprovalRoutingService {
       where: { id: userId },
       select: {
         id: true,
+        managerId: true,
         linkedUserId: true,
         linkedFrom: { select: { id: true, role: { select: { name: true } } } },
       },
@@ -68,6 +69,7 @@ export class ApprovalRoutingService {
       samePersonIds: [user.id, user.linkedUserId, user.linkedFrom?.id].filter(
         (id): id is string => typeof id === 'string',
       ),
+      managerId: user.managerId,
     };
   }
 
@@ -78,9 +80,12 @@ export class ApprovalRoutingService {
         isActive: true,
         id: { notIn: requester.samePersonIds },
         role: {
-          name: { in: this.approverRoles(requester.group) },
           permissions: { has: 'approvals.manage' },
         },
+        OR: [
+          { role: { name: { in: this.approverRoles(requester.group) } } },
+          ...(requester.managerId ? [{ id: requester.managerId }] : []),
+        ],
       },
       select: { id: true },
     });
@@ -122,6 +127,13 @@ export class ApprovalRoutingService {
     return this.decidableOwnerFilter(actor);
   }
 
+  /** The same rule for compensatory off claims: claims (by owner) this actor may decide. */
+  async decidableCompOffWhere(
+    actor: AuthUser,
+  ): Promise<{ where: Prisma.CompOffGrantWhereInput; selfApprovalUserIds: Set<string> } | null> {
+    return this.decidableOwnerFilter(actor);
+  }
+
   /** Filter on the owner of a request or plan (both have `userId` and `user`). */
   private async decidableOwnerFilter(actor: AuthUser): Promise<{
     where: { userId: { notIn: string[] }; user: Prisma.UserWhereInput };
@@ -129,7 +141,6 @@ export class ApprovalRoutingService {
   } | null> {
     if (!actor.permissions.includes('approvals.manage')) return null;
     const groups = this.groupsDecidableBy(actor.role.name);
-    if (groups.length === 0) return null;
 
     const me = await this.requester(actor.id);
     const blocked: string[] = [];
@@ -142,7 +153,9 @@ export class ApprovalRoutingService {
     return {
       where: {
         userId: { notIn: blocked },
-        user: { OR: groups.map(groupUserWhere) },
+        user: {
+          OR: [...groups.map(groupUserWhere), { managerId: actor.id }],
+        },
       },
       selfApprovalUserIds,
     };

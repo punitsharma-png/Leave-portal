@@ -17,6 +17,13 @@ export const qk = {
   holidaysAll: ['holidays'] as const,
   users: ['users'] as const,
   roles: ['roles'] as const,
+  attendanceToday: ['attendance', 'today'] as const,
+  attendanceMine: (month: string) => ['attendance', 'mine', month] as const,
+  attendanceTeam: (date: string) => ['attendance', 'team', date] as const,
+  myBalances: (year: number) => ['balances', 'mine', year] as const,
+  myCompOff: ['comp-off', 'mine'] as const,
+  compOffApprovals: (status: string) => ['comp-off', 'approvals', status] as const,
+  profile: ['auth', 'profile'] as const,
 };
 
 const get = async <T>(url: string): Promise<T> => (await api.get<T>(url)).data;

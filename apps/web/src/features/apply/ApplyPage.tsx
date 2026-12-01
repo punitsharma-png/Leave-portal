@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { PageHeader } from '@/components/page';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { TeamCalendar } from '@/features/calendar/TeamCalendar';
+import { CompOffClaimPanel } from '@/features/comp-off/CompOffClaimPanel';
 import { MyPlans } from '@/features/plans/MyPlans';
 import { PlanBuilder } from '@/features/plans/PlanBuilder';
 import { useSettings } from '@/lib/queries';
@@ -21,7 +22,13 @@ export function ApplyPage() {
   const settings = useSettings();
   const { values, set } = useUrlFilters(['tab'] as const);
   const plansEnabled = settings.data?.plannedLeaveEnabled ?? false;
-  const tab = plansEnabled && values.tab === 'plan' ? 'plan' : 'single';
+  const compOffEnabled = settings.data?.compOffEnabled ?? false;
+  const tab =
+    compOffEnabled && values.tab === 'comp-off'
+      ? 'comp-off'
+      : plansEnabled && values.tab === 'plan'
+        ? 'plan'
+        : 'single';
 
   return (
     <>
@@ -29,23 +36,32 @@ export function ApplyPage() {
         title="Apply leave / WFH"
         description="Sick, Casual or Unpaid leave, work from home or a half day. Check your balance and track your requests."
       />
-      {plansEnabled && (
+      {(plansEnabled || compOffEnabled) && (
         <Tabs
           value={tab}
-          onValueChange={(v) => set({ tab: v === 'plan' ? 'plan' : null })}
+          onValueChange={(v) => set({ tab: v === 'single' ? null : v })}
           className="mb-4"
         >
           <TabsList className="h-11 w-full sm:w-auto">
             <TabsTrigger value="single" className="flex-1 px-4">
               Single request
             </TabsTrigger>
-            <TabsTrigger value="plan" className="flex-1 px-4">
-              Planned leave
-            </TabsTrigger>
+            {plansEnabled && (
+              <TabsTrigger value="plan" className="flex-1 px-4">
+                Planned leave
+              </TabsTrigger>
+            )}
+            {compOffEnabled && (
+              <TabsTrigger value="comp-off" className="flex-1 px-4">
+                Comp-off
+              </TabsTrigger>
+            )}
           </TabsList>
         </Tabs>
       )}
-      {tab === 'plan' ? (
+      {tab === 'comp-off' ? (
+        <CompOffClaimPanel />
+      ) : tab === 'plan' ? (
         <div className="space-y-5">
           <PlanBuilder />
           <MyPlans />

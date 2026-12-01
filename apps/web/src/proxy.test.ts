@@ -22,9 +22,11 @@ describe('proxy (session check only)', () => {
     expect(new URL(at('/').headers.get('location') ?? '').search).toBe('');
   });
 
-  it('lets the session marker and the login page through', () => {
+  it('lets the session marker and the public auth pages through', () => {
     expect(at('/dashboard', 'has_session=1').headers.get('location')).toBeNull();
     expect(at('/login').headers.get('location')).toBeNull();
+    expect(at('/forgot-password').headers.get('location')).toBeNull();
+    expect(at('/reset-password?token=abc').headers.get('location')).toBeNull();
   });
 
   it('never runs for the API proxy, Next internals or files', () => {

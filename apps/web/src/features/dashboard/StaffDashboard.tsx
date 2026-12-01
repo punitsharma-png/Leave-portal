@@ -7,6 +7,7 @@ import {
   CalendarCheck2,
   CheckCircle2,
   ChevronRight,
+  Download,
   Home,
   Info,
   type LucideIcon,
@@ -16,6 +17,7 @@ import {
 import Link from 'next/link';
 import { useUser } from '@/auth/AuthProvider';
 import { EmptyState, PageHeader } from '@/components/page';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TeamCalendar } from '@/features/calendar/TeamCalendar';
@@ -38,11 +40,31 @@ export const linkHref = (l: DashboardLink): string => hrefWith(l.path, l.query);
  */
 export function StaffDashboard() {
   const user = useUser();
+  const month = format(new Date(), 'yyyy-MM');
   return (
     <>
       <PageHeader
         title="Dashboard"
         description={`Hello, ${user.name.split(' ')[0]}. Here is what needs you today.`}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline" className="h-11">
+              <a href="/api/reports/leave-summary?format=csv" download>
+                <Download /> Leave CSV
+              </a>
+            </Button>
+            <Button asChild variant="outline" className="h-11">
+              <a href="/api/reports/leave-summary?format=xlsx" download>
+                <Download /> Leave Excel
+              </a>
+            </Button>
+            <Button asChild variant="outline" className="h-11">
+              <a href={`/api/reports/attendance?month=${month}&format=xlsx`} download>
+                <Download /> Attendance Excel
+              </a>
+            </Button>
+          </div>
+        }
       />
       <TodayCards />
       <div className="mt-5 grid gap-5 lg:grid-cols-2">

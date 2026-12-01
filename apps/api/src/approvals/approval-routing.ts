@@ -26,6 +26,8 @@ export interface Requester {
    * staff account that links to it. Nobody may decide a request from one of their own accounts.
    */
   samePersonIds: string[];
+  /** Direct reporting manager user ID, if assigned. */
+  managerId?: string | null;
 }
 
 export interface DecisionActor {
@@ -82,6 +84,9 @@ export function checkDecision(input: {
           ? 'You cannot decide your own request'
           : 'You cannot decide a request from your own linked account',
     };
+  }
+  if (requester.managerId && requester.managerId === actor.id) {
+    return { allowed: true, selfApproval: false };
   }
   if (!approverRoles.includes(actor.roleName)) {
     return {

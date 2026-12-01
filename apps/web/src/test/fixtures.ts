@@ -37,6 +37,8 @@ export const SETTINGS: Settings = {
   carryForwardMaxDays: 5,
   carryForwardMinDays: 0,
   carryForwardTargetLeaveType: 'Casual',
+  prorateNewJoinerBalances: false,
+  compOffEnabled: true,
   employeePresenceVisibility: 'TODAY_ONLY',
   pendingAlertDays: 2,
   hotspotThresholdPercent: 30,

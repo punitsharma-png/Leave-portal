@@ -26,6 +26,7 @@ export interface AuthUser {
   designation: string | null;
   role: { id: number; name: string; isSystem: boolean };
   permissions: Permission[];
+  mustChangePassword?: boolean;
 }
 
 export interface ApiErrorBody {
@@ -66,6 +67,8 @@ export interface Settings {
   carryForwardMaxDays: number;
   carryForwardMinDays: number;
   carryForwardTargetLeaveType: string;
+  prorateNewJoinerBalances: boolean;
+  compOffEnabled: boolean;
   employeePresenceVisibility: PresenceVisibility;
   pendingAlertDays: number;
   hotspotThresholdPercent: number;
@@ -322,6 +325,7 @@ export interface UserView {
   role: { id: number; name: string; isSystem: boolean };
   /** role applies for leave: counted in headcount, holds balances */
   isTracked: boolean;
+  manager: { id: string; name: string; email: string } | null;
   /** staff account: the same person's employee account */
   linkedAccount: LinkedAccount | null;
   /** employee account: the staff account that links to it */
@@ -465,4 +469,118 @@ export interface PlanPreview {
   canSubmit: boolean;
   autoApproveAt: string | null;
   autoApproveWorkingDays: number;
+}
+
+// ------------------------------------------------------------------ attendance
+
+export type LocationStatus = 'OK' | 'DENIED' | 'UNAVAILABLE' | 'TIMEOUT';
+export type DurationStatus = 'SHORT' | 'EXACT' | 'EXTRA';
+export type DayType = 'WORKING' | 'WEEKEND' | 'HOLIDAY' | 'LEAVE' | 'WFH';
+
+export interface AttendanceRecordView {
+  id: string;
+  date: string;
+  checkInAt: string;
+  checkInLocationStatus: LocationStatus;
+  checkInLat: number | null;
+  checkInLng: number | null;
+  checkInAccuracyM: number | null;
+  checkOutAt: string | null;
+  checkOutLocationStatus: LocationStatus | null;
+  checkOutLat: number | null;
+  checkOutLng: number | null;
+  checkOutAccuracyM: number | null;
+  workedMinutes: number | null;
+  requiredMinutes: number | null;
+  toleranceMinutes: number | null;
+  varianceMinutes: number | null;
+  durationStatus: DurationStatus | null;
+  dayType: DayType;
+}
+
+export interface TodayAttendanceView {
+  enabled: boolean;
+  date: string;
+  dayType: DayType;
+  consentRequired: boolean;
+  locationPolicy: 'FLAG' | 'REQUIRE' | 'OFF';
+  requiredMinutes: number;
+  wfhRequiresCheckIn: boolean;
+  record: AttendanceRecordView | null;
+}
+
+export interface MyAttendanceView {
+  month: string;
+  enabled: boolean;
+  startDate: string;
+  records: AttendanceRecordView[];
+  summary: {
+    workedMinutes: number;
+    shortDays: number;
+    exactDays: number;
+    extraDays: number;
+    absentDays: number;
+  };
+}
+
+export interface TeamAttendanceRow {
+  user: {
+    id: string;
+    empCode: string;
+    name: string;
+    department: string | null;
+    designation: string | null;
+  };
+  dayType: DayType;
+  status:
+    | 'CHECKED_IN'
+    | 'CHECKED_OUT'
+    | 'ON_LEAVE'
+    | 'WFH'
+    | 'ABSENT'
+    | 'WEEKEND'
+    | 'HOLIDAY'
+    | 'NOT_STARTED';
+  record: AttendanceRecordView | null;
+}
+
+export interface TeamAttendanceView {
+  date: string;
+  enabled: boolean;
+  rows: TeamAttendanceRow[];
+}
+
+// ------------------------------------------------------------------ comp-off & profile
+
+export type CompOffStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export interface CompOffView {
+  id: string;
+  workDate: string;
+  days: number;
+  reason: string;
+  status: CompOffStatus;
+  decisionNote: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+  user: { id: string; empCode: string; name: string; department: string | null };
+  decidedBy: { id: string; name: string } | null;
+}
+
+export interface UserProfileView {
+  id: string;
+  empCode: string;
+  name: string;
+  email: string;
+  mobile: string | null;
+  dob: string | null;
+  department: string | null;
+  designation: string | null;
+  joiningDate: string | null;
+  mustChangePassword: boolean;
+  passwordChangedAt: string | null;
+  role: { id: number; name: string; isSystem: boolean };
+  manager: { id: string; name: string; email: string } | null;
+  linkedAccount: LinkedAccount | null;
+  linkedFrom: LinkedAccount | null;
 }

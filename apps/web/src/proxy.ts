@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 /** Set by the API next to the httpOnly JWT cookies (no secret in it). */
 const SESSION_COOKIE = 'has_session';
+const PUBLIC_AUTH_PATHS = new Set(['/login', '/forgot-password', '/reset-password']);
 
 /**
  * Next.js 16 "proxy" (formerly middleware.ts). It only checks that the session marker exists and
@@ -11,7 +12,7 @@ const SESSION_COOKIE = 'has_session';
 export function proxy(request: NextRequest): NextResponse {
   const { pathname, search } = request.nextUrl;
   const signedIn = request.cookies.has(SESSION_COOKIE);
-  if (signedIn || pathname === '/login') return NextResponse.next();
+  if (signedIn || PUBLIC_AUTH_PATHS.has(pathname)) return NextResponse.next();
 
   const url = request.nextUrl.clone();
   url.pathname = '/login';

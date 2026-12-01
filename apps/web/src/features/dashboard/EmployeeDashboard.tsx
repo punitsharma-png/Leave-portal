@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { CheckInWidget } from '@/features/attendance/CheckInWidget';
 import { TeamCalendar } from '@/features/calendar/TeamCalendar';
 import { api } from '@/lib/api';
 import { qk } from '@/lib/queries';
@@ -45,13 +46,20 @@ export function EmployeeDashboard() {
         title={`Hello, ${user.name.split(' ')[0]}`}
         description="Your balances, the team calendar and who is in today."
         actions={
-          can('leave.apply') && (
-            <Button asChild className="h-11">
-              <Link href="/apply">
-                <CalendarPlus /> Apply leave / WFH
-              </Link>
-            </Button>
-          )
+          <div className="flex flex-wrap gap-2">
+            {can('leave.apply') && (
+              <Button asChild variant="outline" className="h-11">
+                <Link href="/profile#balance-history">Balance ledger</Link>
+              </Button>
+            )}
+            {can('leave.apply') && (
+              <Button asChild className="h-11">
+                <Link href="/apply">
+                  <CalendarPlus /> Apply leave / WFH
+                </Link>
+              </Button>
+            )}
+          </div>
         }
       />
 
@@ -115,6 +123,8 @@ export function EmployeeDashboard() {
           />
         </Card>
       )}
+
+      {can('attendance.mark') && <CheckInWidget compact />}
 
       <div className="mt-5 grid gap-5 lg:grid-cols-5">
         <div className="lg:col-span-2">

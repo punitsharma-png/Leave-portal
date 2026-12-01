@@ -98,6 +98,12 @@ class UserProfileFields {
   @Transform(emptyToNull)
   @Matches(ISO_DATE, { message: 'Joining date must be YYYY-MM-DD' })
   joiningDate?: string | null;
+
+  @ApiPropertyOptional({ description: 'Reporting manager user ID (null to clear)' })
+  @IsOptional()
+  @Transform(emptyToNull)
+  @IsUUID()
+  managerId?: string | null;
 }
 
 export class CreateUserDto extends UserProfileFields {
@@ -169,6 +175,12 @@ export class UpdateUserDto {
   @Transform(emptyToNull)
   @Matches(ISO_DATE, { message: 'Joining date must be YYYY-MM-DD' })
   joiningDate?: string | null;
+
+  @ApiPropertyOptional({ description: 'Reporting manager user ID (null to clear)' })
+  @IsOptional()
+  @Transform(emptyToNull)
+  @IsUUID()
+  managerId?: string | null;
 }
 
 export class UserStatusDto {

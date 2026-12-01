@@ -23,6 +23,7 @@ import { ACCESS_COOKIE, type AuthUser, REFRESH_COOKIE, SESSION_COOKIE } from './
 import { CurrentUser, Public } from './decorators';
 import { LoginDto } from './dto/login.dto';
 import {
+  ChangePasswordDto,
   ForgotPasswordDto,
   MessageDto,
   RequestPasswordChangeDto,
@@ -151,6 +152,36 @@ export class AuthController {
   @ApiOperation({ summary: 'Current user with role and permissions' })
   me(@CurrentUser() user: AuthUser): AuthUser {
     return user;
+  }
+
+  @Get('profile')
+  @ApiOperation({ summary: 'Extended profile details for the signed-in user' })
+  profile(@CurrentUser() user: AuthUser) {
+    return this.auth.profile(user.id);
+  }
+
+  @Post('change-password')
+  @HttpCode(HttpStatus.OK)
+  @NoStoreNoReferrer()
+  @ApiOperation({ summary: 'Change own password while signed in and refresh current session' })
+  async changePassword(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: ChangePasswordDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ user: AuthUser; message: string }> {
+    const { tokenVersion } = await this.passwordReset.changePassword(
+      user.id,
+      dto.currentPassword,
+      dto.newPassword,
+      req.ip ?? null,
+    );
+    const [freshUser, tokens] = await Promise.all([
+      this.auth.loadActiveUser(user.id, tokenVersion),
+      this.auth.issueTokens(user.id, tokenVersion),
+    ]);
+    this.setCookies(res, tokens);
+    return { user: freshUser, message: 'Password updated successfully.' };
   }
 
   private baseCookie(): CookieOptions {

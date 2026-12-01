@@ -54,11 +54,7 @@ export function UploadCard({
       form.append('file', file);
       form.append('year', String(year));
       form.append('mode', mode);
-      return (
-        await api.post<ImportPreview>('/holidays/upload/preview', form, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        })
-      ).data;
+      return (await api.post<ImportPreview>('/holidays/upload/preview', form)).data;
     },
     onSuccess: setPreview,
     onError: (e) => {

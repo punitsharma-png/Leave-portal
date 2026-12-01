@@ -236,4 +236,62 @@ export class PasswordResetService {
       to: [user.email],
     });
   }
+
+  /** Signed-in user changes their own password (used from Profile or forced first-login change). */
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+    ip: string | null,
+  ): Promise<{ tokenVersion: number }> {
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { id: true, name: true, email: true, passwordHash: true },
+    });
+    if (!(await verifyPassword(currentPassword, user.passwordHash))) {
+      throw new BadRequestException('Current password is incorrect');
+    }
+    const problems = passwordProblems(newPassword, {
+      email: user.email,
+      minLength: this.settings.get('passwordMinLength'),
+    });
+    if (await verifyPassword(newPassword, user.passwordHash)) {
+      problems.push('Choose a password you are not using now');
+    }
+    if (problems.length > 0) {
+      throw new BadRequestException({ message: problems[0], details: problems });
+    }
+
+    const passwordHash = await hashPassword(newPassword);
+    const changedAt = new Date();
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const row = await tx.user.update({
+        where: { id: user.id },
+        data: {
+          passwordHash,
+          passwordChangedAt: changedAt,
+          mustChangePassword: false,
+          tokenVersion: { increment: 1 },
+        },
+        select: { tokenVersion: true },
+      });
+      await this.audit.log(
+        {
+          actorId: user.id,
+          action: 'password.changed',
+          entityType: 'User',
+          entityId: user.id,
+          metadata: { ip },
+        },
+        tx,
+      );
+      return row;
+    });
+    await this.mail.enqueue({
+      template: 'password-changed',
+      data: { name: user.name, changedAt: changedAt.toISOString() },
+      to: [user.email],
+    });
+    return { tokenVersion: updated.tokenVersion };
+  }
 }

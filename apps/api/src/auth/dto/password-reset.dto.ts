@@ -39,6 +39,20 @@ export class ResetPasswordWithTokenDto {
 /** No fields on purpose: an address in the body is rejected, never used. */
 export class RequestPasswordChangeDto {}
 
+export class ChangePasswordDto {
+  @ApiProperty({ format: 'password' })
+  @IsString()
+  @MinLength(1, { message: 'Enter your current password' })
+  @MaxLength(128)
+  currentPassword!: string;
+
+  @ApiProperty({ format: 'password' })
+  @IsString()
+  @MinLength(1, { message: 'Enter a new password' })
+  @MaxLength(128)
+  newPassword!: string;
+}
+
 export class MessageDto {
   @ApiProperty() message!: string;
 }

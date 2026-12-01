@@ -42,7 +42,8 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { api, errorMessage } from '@/lib/api';
 import { fmtRange, fmtShort, toDate } from '@/lib/dates';
-import { qk } from '@/lib/queries';
+import { qk, useSettings } from '@/lib/queries';
+import { CompOffApprovalsPanel } from '@/features/comp-off/CompOffApprovalsPanel';
 import { PlanApprovalCard } from '@/features/plans/PlanApprovalCard';
 import type { ApprovalItem, ApprovalListItem } from '@/lib/types';
 import { useUrlFilters } from '@/lib/url';
@@ -63,6 +64,7 @@ const FILTER_KEYS = [
   'flag',
   'id',
   'plan',
+  'scope',
 ] as const;
 const ALL = '__all__';
 
@@ -74,13 +76,14 @@ export const FLAG_LABELS: Record<string, string> = {
 };
 
 /** The API query for the current URL filters (status defaults to PENDING). */
-export function buildQuery(values: Record<(typeof FILTER_KEYS)[number], string>): string {
+export function buildQuery(values: Partial<Record<(typeof FILTER_KEYS)[number], string>>): string {
+  const status = values.status ?? '';
   const params = new URLSearchParams({
-    status: (STATUSES as readonly string[]).includes(values.status) ? values.status : 'PENDING',
+    status: (STATUSES as readonly string[]).includes(status) ? status : 'PENDING',
   });
   for (const key of FILTER_KEYS) {
     if (key === 'status') continue;
-    const v = values[key].trim();
+    const v = (values[key] ?? '').trim();
     if (v) params.set(key, v);
   }
   return params.toString();
@@ -92,6 +95,10 @@ export function ApprovalsPage() {
     ? (values.status as Status)
     : 'PENDING';
   const [showFilters, setShowFilters] = useState(false);
+  const [section, setSection] = useState<'requests' | 'comp-off'>('requests');
+  const settings = useSettings();
+  const compOffEnabled = settings.data?.compOffEnabled ?? false;
+  const activeSection = compOffEnabled ? section : 'requests';
   const [acting, setActing] = useState<{ item: ApprovalItem; action: Action } | null>(null);
   const query = buildQuery(values);
   const rangeInvalid = Boolean(values.from && values.to && values.to < values.from);
@@ -99,7 +106,7 @@ export function ApprovalsPage() {
   const list = useQuery({
     queryKey: [...qk.approvals, query],
     queryFn: async () => (await api.get<ApprovalListItem[]>(`/approvals?${query}`)).data,
-    enabled: !rangeInvalid,
+    enabled: activeSection === 'requests' && !rangeInvalid,
     placeholderData: (previous) => previous,
   });
   const options = useQuery({
@@ -110,9 +117,10 @@ export function ApprovalsPage() {
           '/approvals/filters',
         )
       ).data,
+    enabled: activeSection === 'requests',
     staleTime: 5 * 60_000,
   });
-  const activeFilters = (['department', 'type', 'leaveTypeId', 'from', 'to'] as const).filter(
+  const activeFilters = (['department', 'type', 'leaveTypeId', 'from', 'to', 'scope'] as const).filter(
     (k) => values[k] !== '',
   ).length;
 
@@ -120,8 +128,33 @@ export function ApprovalsPage() {
     <>
       <PageHeader
         title="Approvals"
-        description="Requests you can decide, based on the approval routing."
+        description="Requests you can decide, based on the approval routing and reporting hierarchy."
+        actions={
+          compOffEnabled ? (
+            <div className="flex gap-2">
+              <Button
+                variant={activeSection === 'requests' ? 'default' : 'outline'}
+                className="h-11"
+                onClick={() => setSection('requests')}
+              >
+                Leave &amp; WFH
+              </Button>
+              <Button
+                variant={activeSection === 'comp-off' ? 'default' : 'outline'}
+                className="h-11"
+                onClick={() => setSection('comp-off')}
+              >
+                Comp-off claims
+              </Button>
+            </div>
+          ) : undefined
+        }
       />
+
+      {activeSection === 'comp-off' ? (
+        <CompOffApprovalsPanel />
+      ) : (
+        <>
 
       <div className="mb-4 flex flex-col gap-3">
         <Tabs value={status} onValueChange={(v) => set({ status: v, id: null, plan: null })}>
@@ -258,13 +291,27 @@ export function ApprovalsPage() {
                   <p className="text-sm text-destructive">“To” must be after “From”</p>
                 )}
               </div>
+              <FilterSelect
+                id="f-scope"
+                label="Scope"
+                value={values.scope}
+                onChange={(v) => set({ scope: v })}
+                options={[{ value: 'team', label: 'My direct reports only' }]}
+              />
               {activeFilters > 0 && (
                 <div className="sm:col-span-2 lg:col-span-5">
                   <Button
                     variant="link"
                     className="h-11 px-0"
                     onClick={() =>
-                      set({ department: null, type: null, leaveTypeId: null, from: null, to: null })
+                      set({
+                        department: null,
+                        type: null,
+                        leaveTypeId: null,
+                        from: null,
+                        to: null,
+                        scope: null,
+                      })
                     }
                   >
                     Clear filters
@@ -323,6 +370,8 @@ export function ApprovalsPage() {
       )}
 
       <DecisionDialog acting={acting} onClose={() => setActing(null)} />
+        </>
+      )}
     </>
   );
 }

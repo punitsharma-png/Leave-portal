@@ -104,6 +104,8 @@ export const SETTING_PARSERS: Parsers = {
     typeof raw === 'string' && raw.trim() !== ''
       ? ok(raw.trim())
       : fail('Carry-forward target must be a leave type name'),
+  prorateNewJoinerBalances: boolean('Pro-rate new joiner balances'),
+  compOffEnabled: boolean('Comp-off'),
 
   employeePresenceVisibility: oneOf('Employee presence visibility', PRESENCE_VISIBILITIES),
 

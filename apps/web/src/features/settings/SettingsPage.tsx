@@ -165,6 +165,7 @@ function RequestsSection({ settings }: { settings: Settings }) {
   const [halfLeave, setHalfLeave] = useState(settings.allowHalfDay.leave);
   const [halfWfh, setHalfWfh] = useState(settings.allowHalfDay.wfh);
   const [edit, setEdit] = useState(settings.allowEditPendingRequest);
+  const [compOff, setCompOff] = useState(settings.compOffEnabled);
   const save = useSaveSettings();
   const changes: Partial<Settings> = {};
   if (past !== settings.allowPastDates) changes.allowPastDates = past;
@@ -172,6 +173,7 @@ function RequestsSection({ settings }: { settings: Settings }) {
     changes.allowHalfDay = { leave: halfLeave, wfh: halfWfh };
   }
   if (edit !== settings.allowEditPendingRequest) changes.allowEditPendingRequest = edit;
+  if (compOff !== settings.compOffEnabled) changes.compOffEnabled = compOff;
   return (
     <Section
       title="Requests"
@@ -208,6 +210,13 @@ function RequestsSection({ settings }: { settings: Settings }) {
         checked={edit}
         onChange={setEdit}
       />
+      <SwitchLine
+        id="s-comp-off"
+        label="Compensatory off (Comp-off)"
+        hint="Allow employees to claim leave credits for working on weekends or holidays."
+        checked={compOff}
+        onChange={setCompOff}
+      />
     </Section>
   );
 }
@@ -215,12 +224,14 @@ function RequestsSection({ settings }: { settings: Settings }) {
 function BalancesSection({ settings }: { settings: Settings }) {
   const [enforce, setEnforce] = useState(settings.enforceLeaveBalance);
   const [negative, setNegative] = useState(String(settings.maxNegativeBalance));
+  const [prorate, setProrate] = useState(settings.prorateNewJoinerBalances);
   const save = useSaveSettings();
   const n = halfStep(negative);
   const error = n === undefined ? 'Use 0-365 in steps of 0.5' : undefined;
   const changes: Partial<Settings> = {};
   if (enforce !== settings.enforceLeaveBalance) changes.enforceLeaveBalance = enforce;
   if (n !== undefined && n !== settings.maxNegativeBalance) changes.maxNegativeBalance = n;
+  if (prorate !== settings.prorateNewJoinerBalances) changes.prorateNewJoinerBalances = prorate;
   return (
     <Section
       title="Balances"
@@ -236,6 +247,13 @@ function BalancesSection({ settings }: { settings: Settings }) {
         hint="Off: over-balance requests are allowed with a warning and flagged."
         checked={enforce}
         onChange={setEnforce}
+      />
+      <SwitchLine
+        id="s-prorate"
+        label="Pro-rate new joiner balances"
+        hint="Scale first-year Sick & Casual allocations based on joining date."
+        checked={prorate}
+        onChange={setProrate}
       />
       <Field
         id="s-negative"

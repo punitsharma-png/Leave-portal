@@ -63,6 +63,7 @@ const base = z.object({
   department: z.string().trim().max(100),
   designation: z.string().trim().max(100),
   joiningDate: optionalDate,
+  managerId: z.string().optional(),
   roleId: z.string().optional(),
   password: z.string(),
 });
@@ -88,6 +89,7 @@ const toForm = (u: UserView | null): FormValues => ({
   department: u?.department ?? '',
   designation: u?.designation ?? '',
   joiningDate: u?.joiningDate ?? '',
+  managerId: u?.manager?.id ?? '',
   roleId: u ? String(u.role.id) : '',
   password: '',
 });
@@ -110,9 +112,11 @@ const TEXT_FIELDS: { name: keyof FormValues; label: string; type?: string; requi
  */
 export function UserFormDialog({
   user,
+  managers = [],
   onClose,
 }: {
   user: UserView | 'new' | null;
+  managers?: UserView[];
   onClose: () => void;
 }) {
   const existing = user && user !== 'new' ? user : null;
@@ -141,6 +145,7 @@ export function UserFormDialog({
         department: v.department,
         designation: v.designation,
         joiningDate: v.joiningDate,
+        managerId: v.managerId || null,
       };
       if (!existing) {
         return (
@@ -244,6 +249,36 @@ export function UserFormDialog({
                         ? 'Changing roles needs the Roles permission.'
                         : 'HR and Admin are staff accounts: they take leave from a linked employee account.'}
                     </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="managerId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Reporting manager</FormLabel>
+                    <Select
+                      value={field.value || '__none__'}
+                      onValueChange={(v) => field.onChange(v === '__none__' ? '' : v)}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="h-11 w-full">
+                          <SelectValue placeholder="None" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="__none__">None</SelectItem>
+                        {managers
+                          .filter((m) => m.isActive && m.id !== existing?.id)
+                          .map((m) => (
+                            <SelectItem key={m.id} value={m.id}>
+                              {m.name} ({m.role.name})
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}

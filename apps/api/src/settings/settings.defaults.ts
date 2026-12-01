@@ -65,6 +65,10 @@ export interface SettingsShape {
   carryForwardMaxDays: number;
   carryForwardMinDays: number;
   carryForwardTargetLeaveType: string;
+  /** pro-rate initial yearly balance allocations when an employee joins mid-year */
+  prorateNewJoinerBalances: boolean;
+  /** allow employees to claim compensatory off for weekend/holiday work */
+  compOffEnabled: boolean;
   /** which dates employees may see colleagues' leave/WFH for (own entries are always visible) */
   employeePresenceVisibility: PresenceVisibility;
   /** staff dashboard: pending longer than this many days goes to "Needs attention" */
@@ -142,6 +146,8 @@ export const DEFAULT_SETTINGS: SettingsShape = {
   carryForwardMaxDays: 5,
   carryForwardMinDays: 0,
   carryForwardTargetLeaveType: 'Casual',
+  prorateNewJoinerBalances: false,
+  compOffEnabled: true,
   employeePresenceVisibility: 'TODAY_ONLY',
   pendingAlertDays: 2,
   hotspotThresholdPercent: 30,

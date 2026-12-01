@@ -11,6 +11,19 @@ export const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
+api.interceptors.request.use((config) => {
+  if (typeof FormData !== 'undefined' && config.data instanceof FormData && config.headers) {
+    // Override default application/json so dispatchRequest won't fall back to form-urlencoded;
+    // Axios's xhr/fetch adapter then clears it so the browser adds the multipart boundary.
+    if (typeof config.headers.setContentType === 'function') {
+      config.headers.setContentType('multipart/form-data');
+    } else {
+      config.headers['Content-Type'] = 'multipart/form-data';
+    }
+  }
+  return config;
+});
+
 type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean };
 
 let refreshing: Promise<void> | null = null;

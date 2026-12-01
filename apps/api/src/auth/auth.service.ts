@@ -2,6 +2,7 @@ import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { isPermission } from '../common/permissions';
+import { toIsoDate } from '../common/dates';
 import { hashPassword, needsRehash, verifyPassword } from '../common/password';
 import type { AppEnv } from '../config/env.validation';
 import { PrismaService } from '../prisma/prisma.service';
@@ -172,6 +173,47 @@ export class AuthService {
       role: { id: user.role.id, name: user.role.name, isSystem: user.role.isSystem },
       permissions: user.role.permissions.filter(isPermission),
       mustChangePassword: user.mustChangePassword,
+    };
+  }
+
+  /** Extended profile for the signed-in user's /profile page. */
+  async profile(userId: string) {
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: {
+        id: true,
+        empCode: true,
+        name: true,
+        email: true,
+        mobile: true,
+        dob: true,
+        department: true,
+        designation: true,
+        joiningDate: true,
+        mustChangePassword: true,
+        passwordChangedAt: true,
+        role: { select: { id: true, name: true, isSystem: true } },
+        manager: { select: { id: true, name: true, email: true } },
+        linkedUser: { select: { id: true, name: true, email: true, isActive: true } },
+        linkedFrom: { select: { id: true, name: true, email: true, isActive: true } },
+      },
+    });
+    return {
+      id: user.id,
+      empCode: user.empCode,
+      name: user.name,
+      email: user.email,
+      mobile: user.mobile,
+      dob: user.dob ? toIsoDate(user.dob) : null,
+      department: user.department,
+      designation: user.designation,
+      joiningDate: user.joiningDate ? toIsoDate(user.joiningDate) : null,
+      mustChangePassword: user.mustChangePassword,
+      passwordChangedAt: user.passwordChangedAt ? user.passwordChangedAt.toISOString() : null,
+      role: user.role,
+      manager: user.manager,
+      linkedAccount: user.linkedUser,
+      linkedFrom: user.linkedFrom,
     };
   }
 }

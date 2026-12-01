@@ -171,6 +171,11 @@ export function UsersPage() {
                       {u.designation && (
                         <span className="block text-xs text-muted-foreground">{u.designation}</span>
                       )}
+                      {u.manager && (
+                        <span className="block text-xs text-muted-foreground">
+                          Manager: {u.manager.name}
+                        </span>
+                      )}
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-col items-start gap-1">
@@ -226,6 +231,7 @@ export function UsersPage() {
       <UserFormDialog
         key={form === 'new' ? 'new' : (form?.id ?? 'none')}
         user={form}
+        managers={users.data ?? []}
         onClose={() => setForm(null)}
       />
       <ResetPasswordDialog user={resetting} onClose={() => setResetting(null)} />
