@@ -38,6 +38,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Presence, PresencePerson } from '@/features/dashboard/types';
 import { api } from '@/lib/api';
 import { fmtLong, toDate, toIso } from '@/lib/dates';
+import { companyDay } from '@/lib/time';
 import { useUrlFilters } from '@/lib/url';
 import { initials } from '@/lib/utils';
 import { KIND_META, PresenceTags, type PresenceKind, filterPeople } from './people';
@@ -78,7 +79,7 @@ export function PresencePage() {
     placeholderData: (previous) => previous,
   });
 
-  const shown = data?.date ?? (requested === 'today' ? toIso(new Date()) : requested);
+  const shown = data?.date ?? (requested === 'today' ? companyDay() : requested);
   const go = (days: number) => set({ date: toIso(addDays(toDate(shown), days)) });
 
   const rows: Row[] = data

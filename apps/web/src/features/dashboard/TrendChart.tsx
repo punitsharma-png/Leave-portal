@@ -36,6 +36,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
 import { toDate } from '@/lib/dates';
+import { companyDay } from '@/lib/time';
 import { useLeaveTypes } from '@/lib/queries';
 import { hrefWith } from '@/lib/url';
 import { formatNumber } from '@/lib/utils';
@@ -52,7 +53,8 @@ const PRESETS: { value: Preset; label: string }[] = [
 
 const month = (d: Date): string => format(d, 'yyyy-MM');
 
-export function rangeFor(preset: Preset, now = new Date()): { from: string; to: string } {
+/** `now` defaults to the company's current day (the server's date, not this computer's). */
+export function rangeFor(preset: Preset, now: Date = toDate(companyDay())): { from: string; to: string } {
   if (preset === 'year') return { from: `${now.getFullYear()}-01`, to: month(now) };
   const n = preset === '3' ? 3 : preset === '12' ? 12 : 6;
   return { from: month(subMonths(now, n - 1)), to: month(now) };

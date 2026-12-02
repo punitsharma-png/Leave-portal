@@ -17,7 +17,7 @@ import { likeLiteral } from '../common/search';
 import { roleIsTracked } from '../common/tracked';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
-import type { AdjustBalanceDto, CreateUserDto, UpdateUserDto, UsersQueryDto } from './dto/user.dto';
+import type { CreateUserDto, UpdateUserDto, UsersQueryDto } from './dto/user.dto';
 
 const USER_SELECT = {
   id: true,
@@ -350,51 +350,6 @@ export class UsersService {
     await this.get(userId);
     const y = year ?? this.currentYear();
     return this.ledger.listForUser(this.prisma, userId, y);
-  }
-
-  /** Adds / removes allocated days with a reason; stored as a BalanceAdjustment and audit-logged. */
-  async adjustBalance(
-    balanceId: number,
-    dto: AdjustBalanceDto,
-    actor: AuthUser,
-  ): Promise<{ allocated: number }> {
-    return this.prisma.$transaction(async (tx) => {
-      const rows = await tx.$queryRaw<
-        { id: number }[]
-      >`SELECT id FROM "LeaveBalance" WHERE id = ${balanceId} FOR UPDATE`;
-      if (rows.length === 0) throw new NotFoundException('Balance not found');
-      const balance = await tx.leaveBalance.findUniqueOrThrow({ where: { id: balanceId } });
-      const allocated = Number(balance.allocated) + dto.delta;
-      if (allocated < 0) {
-        throw new BadRequestException(
-          `Allocation cannot go below zero (currently ${Number(balance.allocated)})`,
-        );
-      }
-      if (allocated > 999) throw new BadRequestException('Allocation cannot exceed 999 days');
-      await tx.leaveBalance.update({ where: { id: balanceId }, data: { allocated } });
-      await tx.balanceAdjustment.create({
-        data: { balanceId, changedById: actor.id, delta: dto.delta, reason: dto.reason },
-      });
-      await this.audit.log(
-        {
-          actorId: actor.id,
-          action: 'balance.adjusted',
-          entityType: 'LeaveBalance',
-          entityId: balanceId,
-          metadata: {
-            userId: balance.userId,
-            leaveTypeId: balance.leaveTypeId,
-            year: balance.year,
-            delta: dto.delta,
-            reason: dto.reason,
-            allocatedFrom: Number(balance.allocated),
-            allocatedTo: allocated,
-          },
-        },
-        tx,
-      );
-      return { allocated };
-    });
   }
 
   /**

@@ -1,7 +1,6 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { format, parseISO } from 'date-fns';
 import { Clock3, Download, MapPin } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '@/auth/AuthProvider';
@@ -21,23 +20,22 @@ import {
 } from '@/components/ui/table';
 import { api } from '@/lib/api';
 import { fmtDay } from '@/lib/dates';
-import { qk } from '@/lib/queries';
+import { qk, useCompanyTimeZone } from '@/lib/queries';
+import { companyDay, companyMonth, formatMinutes, formatTime } from '@/lib/time';
 import type { LocationStatus, MyAttendanceView, TeamAttendanceView } from '@/lib/types';
 import { CheckInWidget } from './CheckInWidget';
 
-function fmtDuration(minutes: number | null): string {
-  if (minutes === null) return '-';
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return `${h}h ${String(m).padStart(2, '0')}m`;
-}
+const fmtDuration = (minutes: number | null): string =>
+  minutes === null ? '-' : formatMinutes(minutes);
 
 export function AttendancePage() {
   const { can } = useAuth();
   const canMark = can('attendance.mark');
   const canViewAll = can('attendance.view_all');
-  const [month, setMonth] = useState(format(new Date(), 'yyyy-MM'));
-  const [teamDate, setTeamDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  // Every time on this page is the company's (IST by default), whatever this computer says.
+  const zone = useCompanyTimeZone();
+  const [month, setMonth] = useState(() => companyMonth());
+  const [teamDate, setTeamDate] = useState(() => companyDay());
 
   const mine = useQuery({
     queryKey: qk.attendanceMine(month),
@@ -130,9 +128,9 @@ export function AttendancePage() {
                           <TableRow key={r.id}>
                             <TableCell className="font-medium">{fmtDay(r.date)}</TableCell>
                             <TableCell>{r.dayType}</TableCell>
-                            <TableCell>{format(parseISO(r.checkInAt), 'h:mm a')}</TableCell>
+                            <TableCell>{formatTime(r.checkInAt, zone)}</TableCell>
                             <TableCell>
-                              {r.checkOutAt ? format(parseISO(r.checkOutAt), 'h:mm a') : 'Active'}
+                              {r.checkOutAt ? formatTime(r.checkOutAt, zone) : 'Active'}
                             </TableCell>
                             <TableCell className="tabular">
                               {fmtDuration(r.workedMinutes)}
@@ -210,12 +208,10 @@ export function AttendancePage() {
                           <Badge variant="outline">{row.status.replace('_', ' ')}</Badge>
                         </TableCell>
                         <TableCell>
-                          {row.record ? format(parseISO(row.record.checkInAt), 'h:mm a') : '-'}
+                          {row.record ? formatTime(row.record.checkInAt, zone) : '-'}
                         </TableCell>
                         <TableCell>
-                          {row.record?.checkOutAt
-                            ? format(parseISO(row.record.checkOutAt), 'h:mm a')
-                            : '-'}
+                          {row.record?.checkOutAt ? formatTime(row.record.checkOutAt, zone) : '-'}
                         </TableCell>
                         <TableCell className="tabular">
                           {fmtDuration(row.record?.workedMinutes ?? null)}

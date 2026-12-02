@@ -1,4 +1,4 @@
-/** Users, roles assignment and balance adjustments. Removes the user it creates. */
+/** Users, roles assignment and read-only balances. Removes the user it creates. */
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -257,58 +257,43 @@ describe('Users (e2e)', () => {
       .expect(403);
   });
 
-  it('adjusts balances with a reason and keeps the history', async () => {
+  it('keeps balances read-only: the adjust route is gone and nothing new is written', async () => {
     const { body } = await http()
       .get(`/api/users/${createdId}/balances`)
       .set('Cookie', admin)
       .expect(200);
     const first = body.balances[0] as { id: number; allocated: number; remaining: number };
+    const rowsBefore = await prisma.balanceAdjustment.count();
 
-    await http()
-      .post(`/api/balances/${first.id}/adjust`)
-      .set('Cookie', admin)
-      .send({ delta: 2 })
-      .expect(400);
-    await http()
-      .post(`/api/balances/${first.id}/adjust`)
-      .set('Cookie', admin)
-      .send({ delta: 0.3, reason: 'odd' })
-      .expect(400);
-    await http()
-      .post(`/api/balances/${first.id}/adjust`)
-      .set('Cookie', employee)
-      .send({ delta: 2, reason: 'nope' })
-      .expect(403);
-    // HR lost balances.manage: adjustments are Admin-only
-    await http()
-      .post(`/api/balances/${first.id}/adjust`)
-      .set('Cookie', hr)
-      .send({ delta: 2, reason: 'nope' })
-      .expect(403);
+    // Viewing is for people who manage users; nobody else gets in.
+    await http().get(`/api/users/${createdId}/balances`).set('Cookie', hr).expect(403);
+    await http().get(`/api/users/${createdId}/balances`).set('Cookie', employee).expect(403);
 
-    const res = await http()
+    // The adjust route does not exist any more, for anyone, signed in or not.
+    for (const cookie of [admin, hr, employee]) {
+      await http()
+        .post(`/api/balances/${first.id}/adjust`)
+        .set('Cookie', cookie)
+        .send({ delta: 1.5, reason: 'Worked on a holiday' })
+        .expect(404);
+    }
+    await http()
       .post(`/api/balances/${first.id}/adjust`)
-      .set('Cookie', admin)
       .send({ delta: 1.5, reason: 'Worked on a holiday' })
-      .expect(201);
-    expect(res.body.allocated).toBe(first.allocated + 1.5);
-
-    await http()
-      .post(`/api/balances/${first.id}/adjust`)
-      .set('Cookie', admin)
-      .send({ delta: -500, reason: 'too much' })
-      .expect(400);
+      .expect(404);
 
     const after = await http()
       .get(`/api/users/${createdId}/balances`)
       .set('Cookie', admin)
       .expect(200);
     const row = after.body.balances.find((b: { id: number }) => b.id === first.id);
-    expect(row.remaining).toBe(first.remaining + 1.5);
-    expect(row.adjustments[0]).toMatchObject({
-      delta: 1.5,
-      reason: 'Worked on a holiday',
-      changedBy: 'Aarav Mehta',
-    });
+    expect(row.allocated).toBe(first.allocated);
+    expect(row.remaining).toBe(first.remaining);
+    expect(await prisma.balanceAdjustment.count()).toBe(rowsBefore);
+    expect(
+      await prisma.auditLog.count({
+        where: { action: 'balance.adjusted', entityId: String(first.id) },
+      }),
+    ).toBe(0);
   });
 });

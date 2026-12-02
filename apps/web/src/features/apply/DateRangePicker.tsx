@@ -19,6 +19,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { api } from '@/lib/api';
 import { fmtRange, toDate, toIso } from '@/lib/dates';
 import { qk } from '@/lib/queries';
+import { companyDay } from '@/lib/time';
 import type { Holiday } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -57,7 +58,7 @@ export function DateRangePicker({
 }) {
   const [open, setOpen] = useState(false);
   const compact = useMediaQuery('(max-width: 639px)');
-  const [month, setMonth] = useState(() => startOfMonth(start ? toDate(start) : new Date()));
+  const [month, setMonth] = useState(() => startOfMonth(toDate(start || companyDay())));
   const thisYear = useHolidays(month.getFullYear());
   const nextYear = useHolidays(addMonths(month, 1).getFullYear());
   const holidays = useMemo(

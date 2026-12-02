@@ -236,7 +236,7 @@ Every business rule lives in the `Setting` table (key plus JSON), is read throug
 | -------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
 | EMPLOYEE | `dashboard.view`, `leave.apply`, `request.view_own`                                                    | Dashboard, Apply Leave                                 |
 | HR       | `dashboard.view`, `dashboard.insights`, `approvals.manage`, `holidays.manage`, `presence.view_history` | Dashboard, Approvals, Holidays                         |
-| ADMIN    | everything HR has + `users.manage`, `roles.manage`, `settings.manage`, `balances.manage`               | Dashboard, Approvals, Holidays, Users, Roles, Settings |
+| ADMIN    | everything HR has + `users.manage`, `roles.manage`, `settings.manage`                                      | Dashboard, Approvals, Holidays, Users, Roles, Settings |
 
 - **Only employees apply.** HR and Admin have no Apply page, and the apply API returns 403 for
   them. The Roles page and API refuse to grant `leave.apply` to the HR and ADMIN system roles.
@@ -446,7 +446,7 @@ Requests, approvals and plans only **emit domain events**; they never import not
 | Approvals     | `GET /approvals?status=&q=&department=&type=&leaveTypeId=&from=&to=&flag=WFH_LIMIT\|OVER_BALANCE\|OLD_PENDING\|LINKED_HR&id=`, `GET /approvals/filters`, `POST /approvals/:id/approve`, `/reject`, `/reverse`    |
 | Holidays      | `GET /holidays?year=`, `POST /holidays`, `PATCH/DELETE /holidays/:id`, `POST /holidays/upload/preview`, `POST /holidays/upload/confirm`, `GET /holidays/template?format=csv\|xlsx`                               |
 | Users         | `GET/POST /users`, `GET/PATCH /users/:id`, `PATCH /users/:id/status`, `PATCH /users/:id/role`, `PATCH /users/:id/linked-account`, `POST /users/:id/reset-password`                                               |
-| Balances      | `GET /users/:id/balances?year=`, `POST /balances/:id/adjust` (Admin only)                                                                                                                                        |
+| Balances      | `GET /users/:id/balances?year=` (read-only, needs `users.manage`)                                                                                                                                                |
 | Rollover      | `GET /rollover/status?fromYear=`, `POST /rollover/preview`, `POST /rollover/run`, `POST /cron/rollover` (`x-cron-secret`)                                                                                        |
 | Roles         | `GET/POST /roles`, `PATCH/DELETE /roles/:id`, `GET /permissions`                                                                                                                                                 |
 | Leave types   | `GET /leave-types[?includeInactive=true]`, `POST /leave-types`, `PATCH /leave-types/:id`                                                                                                                         |

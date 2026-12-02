@@ -24,6 +24,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useCanHover } from '@/hooks/use-media-query';
 import { chunkWeeks, fmtLong, sessionLabel, toDate, WEEKDAYS_SHORT } from '@/lib/dates';
 import { useCalendar } from '@/lib/queries';
+import { companyMonth } from '@/lib/time';
 import type { CalendarDay, CalendarEntry } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -39,7 +40,7 @@ const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
  *    following the server's visibility rules (hidden dates say so instead of listing names)
  */
 export function TeamCalendar({ title = 'Company calendar' }: { title?: string }) {
-  const [month, setMonth] = useState(() => format(new Date(), 'yyyy-MM'));
+  const [month, setMonth] = useState(() => companyMonth());
   const { data, isPending, isError, refetch } = useCalendar(month);
   const monthDate = toDate(`${month}-01`);
 
@@ -76,7 +77,7 @@ export function TeamCalendar({ title = 'Company calendar' }: { title?: string })
             variant="outline"
             size="sm"
             className="h-11"
-            onClick={() => setMonth(format(new Date(), 'yyyy-MM'))}
+            onClick={() => setMonth(companyMonth())}
           >
             Today
           </Button>

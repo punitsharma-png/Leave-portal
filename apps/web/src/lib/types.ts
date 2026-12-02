@@ -11,7 +11,6 @@ export const PERMISSIONS = [
   'users.manage',
   'roles.manage',
   'settings.manage',
-  'balances.manage',
   'attendance.mark',
   'attendance.view_all',
 ] as const;
@@ -499,6 +498,8 @@ export interface AttendanceRecordView {
 }
 
 export interface TodayAttendanceView {
+  /** The server's clock (ISO 8601 UTC) when this was answered. */
+  serverNow: string;
   enabled: boolean;
   date: string;
   dayType: DayType;

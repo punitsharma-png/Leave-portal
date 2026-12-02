@@ -6,7 +6,6 @@ import {
   HttpCode,
   HttpStatus,
   Param,
-  ParseIntPipe,
   ParseUUIDPipe,
   Patch,
   Post,
@@ -19,7 +18,6 @@ import type { AuthUser } from '../auth/auth.types';
 import { CurrentUser, RequireAnyPermission, RequirePermissions } from '../auth/decorators';
 import { PasswordResetService } from '../auth/password-reset.service';
 import {
-  AdjustBalanceDto,
   AssignRoleDto,
   LinkedAccountDto,
   BalancesQueryDto,
@@ -39,16 +37,16 @@ export class UsersController {
     private readonly passwordReset: PasswordResetService,
   ) {}
 
-  /** Admin manages users; HR (balances) and role managers need the list too. */
+  /** Admin manages users; role managers need the list too. */
   @Get('users')
-  @RequireAnyPermission('users.manage', 'balances.manage', 'roles.manage')
+  @RequireAnyPermission('users.manage', 'roles.manage')
   @ApiOperation({ summary: 'Search users' })
   list(@Query() query: UsersQueryDto): Promise<UserView[]> {
     return this.users.list(query);
   }
 
   @Get('users/:id')
-  @RequireAnyPermission('users.manage', 'balances.manage', 'roles.manage')
+  @RequireAnyPermission('users.manage', 'roles.manage')
   @ApiOperation({ summary: 'One user' })
   get(@Param('id', ParseUUIDPipe) id: string): Promise<UserView> {
     return this.users.get(id);
@@ -137,25 +135,15 @@ export class UsersController {
   }
 
   @Get('users/:id/balances')
-  @RequirePermissions('balances.manage')
+  @RequirePermissions('users.manage')
   @ApiOperation({
-    summary: "An employee's balances per leave type for a year, with adjustment history",
+    summary:
+      "An employee's balances per leave type for a year, with adjustment history (read-only)",
   })
   balances(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: BalancesQueryDto,
   ): Promise<{ year: number; balances: BalanceView[] }> {
     return this.users.balances(id, query.year);
-  }
-
-  @Post('balances/:id/adjust')
-  @RequirePermissions('balances.manage')
-  @ApiOperation({ summary: 'Add or remove days (reason required); stored as a BalanceAdjustment' })
-  adjust(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() dto: AdjustBalanceDto,
-    @CurrentUser() actor: AuthUser,
-  ): Promise<{ allocated: number }> {
-    return this.users.adjustBalance(id, dto, actor);
   }
 }

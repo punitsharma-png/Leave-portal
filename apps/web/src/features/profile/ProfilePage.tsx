@@ -34,6 +34,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, errorDetails, errorMessage } from '@/lib/api';
 import { fmtLong } from '@/lib/dates';
+import { companyYear } from '@/lib/time';
 import { qk } from '@/lib/queries';
 import type { AuthUser, BalanceView, UserProfileView } from '@/lib/types';
 import { formatNumber } from '@/lib/utils';
@@ -60,7 +61,7 @@ export function ProfilePage() {
   const queryClient = useQueryClient();
   const router = useRouter();
   const forced = useSearchParams().get('forcePasswordChange') === '1' || user?.mustChangePassword;
-  const thisYear = new Date().getFullYear();
+  const thisYear = companyYear();
   const [balanceYear, setBalanceYear] = useState(thisYear);
   const [serverErrors, setServerErrors] = useState<string[]>([]);
 

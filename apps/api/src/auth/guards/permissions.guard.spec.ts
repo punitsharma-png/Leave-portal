@@ -69,7 +69,7 @@ describe('PermissionsGuard', () => {
     });
 
     it('rejects when none of them is held', () => {
-      const guard = guardWith(undefined, ['users.manage', 'balances.manage']);
+      const guard = guardWith(undefined, ['users.manage', 'roles.manage']);
       expect(() => guard.canActivate(contextFor(SYSTEM_ROLE_PERMISSIONS.EMPLOYEE))).toThrow(
         ForbiddenException,
       );
@@ -99,7 +99,6 @@ describe('PermissionsGuard', () => {
       ['HR', 'presence.view_history', true],
       ['HR', 'approvals.manage', true],
       ['HR', 'holidays.manage', true],
-      ['HR', 'balances.manage', false],
       ['HR', 'users.manage', false],
       ['HR', 'roles.manage', false],
       ['HR', 'settings.manage', false],
@@ -109,7 +108,6 @@ describe('PermissionsGuard', () => {
       ['ADMIN', 'leave.apply', false],
       ['ADMIN', 'dashboard.insights', true],
       ['ADMIN', 'presence.view_history', true],
-      ['ADMIN', 'balances.manage', true],
       ['ADMIN', 'users.manage', true],
       ['ADMIN', 'roles.manage', true],
       ['ADMIN', 'settings.manage', true],

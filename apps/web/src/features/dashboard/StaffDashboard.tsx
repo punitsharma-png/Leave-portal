@@ -24,6 +24,7 @@ import { TeamCalendar } from '@/features/calendar/TeamCalendar';
 import { PresenceTags } from '@/features/presence/people';
 import { api } from '@/lib/api';
 import { fmtLong, fmtShort, toDate } from '@/lib/dates';
+import { companyMonth } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import { hrefWith } from '@/lib/url';
 import { format } from 'date-fns';
@@ -40,7 +41,7 @@ export const linkHref = (l: DashboardLink): string => hrefWith(l.path, l.query);
  */
 export function StaffDashboard() {
   const user = useUser();
-  const month = format(new Date(), 'yyyy-MM');
+  const month = companyMonth();
   return (
     <>
       <PageHeader

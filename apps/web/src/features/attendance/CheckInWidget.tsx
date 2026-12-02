@@ -1,9 +1,8 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { format, parseISO } from 'date-fns';
 import { Clock3, Loader2, LogIn, LogOut, MapPin } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,10 +16,12 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import { api, errorMessage } from '@/lib/api';
-import { qk } from '@/lib/queries';
-import type { LocationStatus, TodayAttendanceView } from '@/lib/types';
+import { api, errorMessage, errorStatus } from '@/lib/api';
+import { qk, useCompanyTimeZone } from '@/lib/queries';
+import { formatMinutes, formatTime, syncServerClock } from '@/lib/time';
+import type { AttendanceRecordView, LocationStatus, TodayAttendanceView } from '@/lib/types';
 import { LocationBadge } from './AttendancePage';
+import { CheckoutConfirmDialog } from './CheckoutConfirmDialog';
 
 interface GeolocationResult {
   locationStatus: LocationStatus;
@@ -52,19 +53,35 @@ function readBrowserLocation(policy: 'FLAG' | 'REQUIRE' | 'OFF'): Promise<Geoloc
   });
 }
 
-function formatMinutes(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return `${h}h ${String(m).padStart(2, '0')}m`;
+/** "Checked out at 6:45 PM · Worked 8h 12m · 12 min extra" */
+function checkoutMessage(record: AttendanceRecordView, zone: string): string {
+  const parts = [
+    `Checked out at ${record.checkOutAt ? formatTime(record.checkOutAt, zone) : 'now'}`,
+  ];
+  if (record.workedMinutes !== null) parts.push(`Worked ${formatMinutes(record.workedMinutes)}`);
+  const variance = record.varianceMinutes ?? 0;
+  if (record.durationStatus === 'EXTRA' && variance > 0) parts.push(`${variance} min extra`);
+  if (record.durationStatus === 'SHORT' && variance < 0) parts.push(`${-variance} min short`);
+  return parts.join(' · ');
 }
 
 export function CheckInWidget({ compact = false }: { compact?: boolean }) {
   const queryClient = useQueryClient();
+  const zone = useCompanyTimeZone();
   const [consentOpen, setConsentOpen] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  // Set at once on the first click: a quick double click can never send two check-outs.
+  const checkoutInFlight = useRef(false);
+  const checkoutButton = useRef<HTMLButtonElement>(null);
 
   const today = useQuery({
     queryKey: qk.attendanceToday,
-    queryFn: async () => (await api.get<TodayAttendanceView>('/attendance/today')).data,
+    queryFn: async () => {
+      const data = (await api.get<TodayAttendanceView>('/attendance/today')).data;
+      // The server's clock, to the millisecond: "now" on this page is measured from it.
+      syncServerClock(Date.parse(data.serverNow));
+      return data;
+    },
     retry: false,
   });
 
@@ -73,19 +90,43 @@ export function CheckInWidget({ compact = false }: { compact?: boolean }) {
       const policy = today.data?.locationPolicy ?? 'OFF';
       const geo = await readBrowserLocation(policy);
       return (
-        await api.post(`/attendance/${opts.action}`, {
+        await api.post<AttendanceRecordView>(`/attendance/${opts.action}`, {
           ...geo,
           ...(opts.consent ? { consent: true } : {}),
         })
       ).data;
     },
-    onSuccess: (_, vars) => {
-      toast.success(vars.action === 'check-in' ? 'Checked in for today' : 'Checked out for today');
+    onSuccess: (record, vars) => {
+      if (vars.action === 'check-in') toast.success('Checked in for today');
+      else toast.success(checkoutMessage(record, zone));
       setConsentOpen(false);
+      setCheckoutOpen(false);
+      // The attendance state, the monthly table and summary, and the calendar.
       void queryClient.invalidateQueries({ queryKey: ['attendance'] });
+      void queryClient.invalidateQueries({ queryKey: qk.calendarAll });
     },
-    onError: (err) => toast.error(errorMessage(err)),
+    onError: (err, vars) => {
+      if (vars.action === 'check-out' && errorStatus(err) === 409) {
+        // Already checked out (say, on another device): show what the server has.
+        setCheckoutOpen(false);
+        void queryClient.invalidateQueries({ queryKey: ['attendance'] });
+        void queryClient.invalidateQueries({ queryKey: qk.calendarAll });
+        toast.info(errorMessage(err));
+        return;
+      }
+      // The dialog stays open and the buttons come back, so the person can try again.
+      toast.error(errorMessage(err));
+    },
+    onSettled: (_data, _err, vars) => {
+      if (vars.action === 'check-out') checkoutInFlight.current = false;
+    },
   });
+
+  const confirmCheckout = () => {
+    if (checkoutInFlight.current || stamp.isPending) return;
+    checkoutInFlight.current = true;
+    stamp.mutate({ action: 'check-out' });
+  };
 
   if (today.isPending) {
     return compact ? null : <Skeleton className="h-32 rounded-xl" />;
@@ -137,12 +178,12 @@ export function CheckInWidget({ compact = false }: { compact?: boolean }) {
               <p className="mt-0.5 text-sm text-muted-foreground">
                 {!checkedIn && `Target: ${formatMinutes(data.requiredMinutes)} today`}
                 {checkedIn && !checkedOut && rec && (
-                  <>Checked in at {format(parseISO(rec.checkInAt), 'h:mm a')}</>
+                  <>Checked in at {formatTime(rec.checkInAt, zone)}</>
                 )}
                 {checkedOut && rec?.checkOutAt && (
                   <>
-                    Checked in {format(parseISO(rec.checkInAt), 'h:mm a')} · Checked out{' '}
-                    {format(parseISO(rec.checkOutAt), 'h:mm a')}
+                    Checked in {formatTime(rec.checkInAt, zone)} · Checked out{' '}
+                    {formatTime(rec.checkOutAt, zone)}
                     {rec.workedMinutes !== null && ` (${formatMinutes(rec.workedMinutes)})`}
                   </>
                 )}
@@ -183,14 +224,27 @@ export function CheckInWidget({ compact = false }: { compact?: boolean }) {
                 variant="outline"
                 className="h-11"
                 disabled={stamp.isPending}
-                onClick={() => stamp.mutate({ action: 'check-out' })}
+                ref={checkoutButton}
+                onClick={() => setCheckoutOpen(true)}
               >
-                {stamp.isPending ? <Loader2 className="animate-spin" /> : <LogOut />} Check out
+                <LogOut /> Check out
               </Button>
             )}
           </div>
         </CardContent>
       </Card>
+
+      {rec && (
+        <CheckoutConfirmDialog
+          open={checkoutOpen}
+          checkInAt={rec.checkInAt}
+          requiredMinutes={data.requiredMinutes}
+          pending={stamp.isPending}
+          returnFocusTo={checkoutButton}
+          onConfirm={confirmCheckout}
+          onCancel={() => setCheckoutOpen(false)}
+        />
+      )}
 
       <Dialog open={consentOpen} onOpenChange={setConsentOpen}>
         <DialogContent>

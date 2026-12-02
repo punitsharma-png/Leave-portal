@@ -36,6 +36,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { api, errorMessage } from '@/lib/api';
 import { chunkWeeks, fmtLong, toDate, WEEKDAYS_SHORT } from '@/lib/dates';
+import { companyYear } from '@/lib/time';
 import { qk, useSettings } from '@/lib/queries';
 import type { Holiday, HolidayImpact, HolidayMutationResult } from '@/lib/types';
 import { useUrlFilters } from '@/lib/url';
@@ -44,7 +45,7 @@ import { ImpactDialog } from './ImpactDialog';
 import { UploadCard } from './UploadCard';
 
 export function HolidaysPage() {
-  const thisYear = new Date().getFullYear();
+  const thisYear = companyYear();
   const { values, set } = useUrlFilters(['year'] as const);
   const parsed = Number(values.year);
   const year = Number.isInteger(parsed) && parsed >= 2000 && parsed <= 2100 ? parsed : thisYear;

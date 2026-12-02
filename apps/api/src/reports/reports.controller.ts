@@ -10,7 +10,7 @@ export class ReportsController {
   constructor(private readonly reports: ReportsService) {}
 
   @Get('leave-summary')
-  @RequireAnyPermission('dashboard.insights', 'balances.manage')
+  @RequireAnyPermission('dashboard.insights')
   @ApiOperation({ summary: 'Download leave & WFH summary report as CSV or XLSX' })
   async leaveSummary(@Query() query: LeaveReportQueryDto): Promise<StreamableFile> {
     const file = await this.reports.leaveSummary(query);

@@ -1,4 +1,5 @@
 import axios, { AxiosError, type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios';
+import { syncServerClockFromHeader } from './time';
 import type { ApiErrorBody } from './types';
 
 /**
@@ -37,7 +38,11 @@ export function setSessionExpiredHandler(handler: () => void): void {
 const NO_REFRESH = ['/auth/login', '/auth/refresh', '/auth/logout'];
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // Every answer carries the server's time: keeps the on-screen clock honest (see lib/time.ts).
+    syncServerClockFromHeader(response.headers?.date);
+    return response;
+  },
   async (error: AxiosError<ApiErrorBody>) => {
     const config = error.config as RetriableConfig | undefined;
     const url = config?.url ?? '';

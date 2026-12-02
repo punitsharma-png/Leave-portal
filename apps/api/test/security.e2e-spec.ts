@@ -51,7 +51,6 @@ const ADMIN_ROUTES: Route[] = [
   ['patch', `/api/users/${UUID}/role`],
   ['patch', `/api/users/${UUID}/linked-account`],
   ['get', `/api/users/${UUID}/balances`],
-  ['post', '/api/balances/1/adjust'],
   ['get', '/api/roles'],
   ['get', '/api/permissions'],
   ['post', '/api/roles'],

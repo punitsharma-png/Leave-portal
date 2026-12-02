@@ -1,6 +1,8 @@
 'use client';
 
 import * as React from 'react';
+import { toDate } from '@/lib/dates';
+import { companyDay } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { DayPicker, getDefaultClassNames, type DayButton } from 'react-day-picker';
@@ -23,6 +25,8 @@ function Calendar({
 
   return (
     <DayPicker
+      // "Today" is the company's day from the server, not this computer's date.
+      today={toDate(companyDay())}
       showOutsideDays={showOutsideDays}
       className={cn(
         'group/calendar bg-background p-3 [--cell-size:--spacing(8)] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent',

@@ -21,7 +21,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { api, errorMessage } from '@/lib/api';
-import { fmtRange, toIso } from '@/lib/dates';
+import { fmtRange } from '@/lib/dates';
+import { companyDay } from '@/lib/time';
 import { qk } from '@/lib/queries';
 import type { MyRequestView, RequestStatus } from '@/lib/types';
 import { days } from '@/lib/utils';
@@ -58,7 +59,7 @@ export function MyRequests({ onEdit }: { onEdit: (r: MyRequestView) => void }) {
   });
   const [tab, setTab] = useState<Tab>('PENDING');
   const [cancelling, setCancelling] = useState<MyRequestView | null>(null);
-  const today = toIso(new Date());
+  const today = companyDay();
   const count = (s: Tab) => data?.filter((r) => r.status === s).length ?? 0;
 
   return (

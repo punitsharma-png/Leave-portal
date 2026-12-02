@@ -1,6 +1,7 @@
 'use client';
 
-import { formatDistanceToNowStrict } from 'date-fns';
+import { formatDistanceStrict } from 'date-fns';
+import { serverNow } from '@/lib/time';
 import {
   AlarmClock,
   Ban,
@@ -38,10 +39,10 @@ export function iconFor(item: Pick<NotificationItem, 'type' | 'kind'>): {
   return ICONS[item.type] ?? { icon: Bell, className: 'text-muted-foreground' };
 }
 
-export function relativeTime(iso: string, now: Date = new Date()): string {
+export function relativeTime(iso: string, now: Date = serverNow()): string {
   const date = new Date(iso);
   if (now.getTime() - date.getTime() < 60_000) return 'just now';
-  return `${formatDistanceToNowStrict(date)} ago`;
+  return `${formatDistanceStrict(date, now)} ago`;
 }
 
 /** One notification as a full-width button: opens its link and marks it read. */

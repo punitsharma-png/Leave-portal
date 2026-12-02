@@ -150,7 +150,7 @@ describe('UsersPage (Admin only)', () => {
     );
   });
 
-  it('validates and sends a balance adjustment with its reason', async () => {
+  it('shows balances read-only: no way to add or remove days, past adjustments still listed', async () => {
     const spies = mockApi({
       'GET /users/u-karan/balances': () => ({
         year: 2026,
@@ -166,12 +166,19 @@ describe('UsersPage (Admin only)', () => {
             used: 1,
             pending: 0,
             remaining: 9,
-            adjustments: [],
+            adjustments: [
+              {
+                id: 'adj-1',
+                delta: 1.5,
+                reason: 'Worked on a holiday',
+                createdAt: '2026-11-20T10:00:00Z',
+                changedBy: 'Aarav Mehta',
+              },
+            ],
           },
         ],
       }),
       'GET /users': () => [KARAN],
-      'POST /balances/7/adjust': () => ({ allocated: 12 }),
     });
     const user = userEvent.setup();
     renderWithApp(<UsersPage />, { user: makeUser(ADMIN, 'ADMIN'), path: '/admin/users' });
@@ -179,20 +186,28 @@ describe('UsersPage (Admin only)', () => {
       (await screen.findAllByRole('button', { name: 'Balances of Karan Patel' }))[0] as HTMLElement,
     );
     const dialog = await screen.findByRole('dialog');
-    await user.click(await within(dialog).findByRole('button', { name: /Adjust/ }));
-    expect(within(dialog).getByText('A reason is required')).toBeInTheDocument();
-    await user.type(within(dialog).getByLabelText('Days (+/-)'), '-20');
-    await user.type(within(dialog).getByLabelText('Reason'), 'Correction');
-    expect(within(dialog).getByText(/Cannot remove more than 10/)).toBeInTheDocument();
-    await user.clear(within(dialog).getByLabelText('Days (+/-)'));
-    await user.type(within(dialog).getByLabelText('Days (+/-)'), '2');
-    await user.click(within(dialog).getByRole('button', { name: /Adjust/ }));
-    await waitFor(() =>
-      expect(spies.post).toHaveBeenCalledWith('/balances/7/adjust', {
-        delta: 2,
-        reason: 'Correction',
-      }),
-    );
+    expect(await within(dialog).findByText('Casual')).toBeInTheDocument();
+    expect(dialog).toHaveTextContent('Allocated');
+    expect(within(dialog).queryByRole('button', { name: /Adjust/ })).not.toBeInTheDocument();
+    expect(within(dialog).queryByLabelText('Days (+/-)')).not.toBeInTheDocument();
+    expect(within(dialog).queryByLabelText('Reason')).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: /Show history/ }));
+    expect(dialog).toHaveTextContent('Worked on a holiday');
+    expect(spies.post).not.toHaveBeenCalled();
+  });
+
+  it('hides the Balances button from someone who cannot manage users', async () => {
+    mockApi({ 'GET /users': () => [KARAN] });
+    renderWithApp(<UsersPage />, {
+      user: makeUser(['dashboard.view', 'roles.manage'], 'CUSTOM'),
+      path: '/admin/users',
+    });
+    await screen.findAllByText('Karan Patel');
+    expect(
+      screen.queryByRole('button', { name: 'Balances of Karan Patel' }),
+    ).not.toBeInTheDocument();
   });
 });
 

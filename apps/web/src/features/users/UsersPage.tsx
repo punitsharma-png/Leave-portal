@@ -48,7 +48,7 @@ const NONE = '__none__';
 
 export function UsersPage() {
   const { can, user: me } = useAuth();
-  const canBalances = can('balances.manage');
+  const canBalances = can('users.manage');
   const { values, set } = useUrlFilters(['q', 'status'] as const);
   const status = ['active', 'inactive'].includes(values.status) ? values.status : 'all';
   const [form, setForm] = useState<UserView | 'new' | null>(null);

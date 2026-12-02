@@ -3,6 +3,8 @@ import {
   countWorkingDays,
   parseIsoDate,
   timeZoneOffsetMs,
+  todayInTimezone,
+  toIsoDate,
   workingDaysByYear,
   type WorkingDayRules,
 } from './dates';
@@ -98,5 +100,20 @@ describe('addWorkingDaysAt (auto-approval deadlines)', () => {
     expect(timeZoneOffsetMs(new Date('2026-03-10T13:00:00Z'), 'America/New_York')).toBe(
       -4 * 3_600_000,
     );
+  });
+});
+
+describe('the company day (the machine time zone never matters)', () => {
+  const day = (iso: string) => toIsoDate(todayInTimezone('Asia/Kolkata', new Date(iso)));
+  it('05:00Z is 10:30 IST, still the same IST day', () => {
+    expect(day('2026-12-02T05:00:00Z')).toBe('2026-12-02');
+  });
+  it('18:29Z is the last minute of the IST day; 18:30Z already belongs to the next day', () => {
+    expect(day('2026-12-02T18:29:59Z')).toBe('2026-12-02');
+    expect(day('2026-12-02T18:30:00Z')).toBe('2026-12-03');
+  });
+  it('19:00Z on the 30th belongs to the 1st (a month can start before UTC does)', () => {
+    expect(day('2026-11-30T19:00:00Z')).toBe('2026-12-01');
+    expect(day('2026-12-31T19:00:00Z')).toBe('2027-01-01');
   });
 });

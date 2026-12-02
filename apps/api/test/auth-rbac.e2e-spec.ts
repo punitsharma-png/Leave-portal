@@ -98,7 +98,7 @@ describe('Auth + RBAC (e2e)', () => {
           'presence.view_history',
         ]),
       );
-      for (const p of ['settings.manage', 'balances.manage', 'leave.apply']) {
+      for (const p of ['settings.manage', 'leave.apply']) {
         expect(res.body.permissions).not.toContain(p);
       }
       expect(res.body).not.toHaveProperty('passwordHash');
@@ -180,6 +180,15 @@ describe('Auth + RBAC (e2e)', () => {
   });
 
   describe('roles (admin)', () => {
+    it('no longer offers or accepts balances.manage', async () => {
+      const list = await as('ADMIN').get('/api/permissions').expect(200);
+      expect((list.body as { key: string }[]).map((p) => p.key)).not.toContain('balances.manage');
+      await as('ADMIN')
+        .post('/api/roles')
+        .send({ name: 'E2E_OLD_PERM', permissions: ['dashboard.view', 'balances.manage'] })
+        .expect(400);
+    });
+
     it('creates, renames, edits and deletes a custom role', async () => {
       const created = await as('ADMIN')
         .post('/api/roles')

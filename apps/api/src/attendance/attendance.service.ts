@@ -13,7 +13,7 @@ import { HolidayCalendarService } from '../holidays/holiday-calendar.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AttendanceLocationPolicy } from '../settings/settings.defaults';
 import { SettingsService } from '../settings/settings.service';
-import { evaluateDuration, resolveDayType } from './attendance-rules';
+import { evaluateDuration, requiredMinutesFor, resolveDayType } from './attendance-rules';
 import type { AttendanceStampDto } from './dto/attendance.dto';
 
 export interface AttendanceRecordView {
@@ -38,11 +38,14 @@ export interface AttendanceRecordView {
 }
 
 export interface TodayAttendanceView {
+  /** The server clock (ISO 8601 UTC). The client measures time from this, never from its own clock. */
+  serverNow: string;
   enabled: boolean;
   date: string;
   dayType: DayType;
   consentRequired: boolean;
   locationPolicy: AttendanceLocationPolicy;
+  /** What today requires of this person: halved on an approved half-day leave, 0 on an extra day. */
   requiredMinutes: number;
   wfhRequiresCheckIn: boolean;
   record: AttendanceRecordView | null;
@@ -71,7 +74,15 @@ export interface TeamAttendanceRow {
     designation: string | null;
   };
   dayType: DayType;
-  status: 'CHECKED_IN' | 'CHECKED_OUT' | 'ON_LEAVE' | 'WFH' | 'ABSENT' | 'WEEKEND' | 'HOLIDAY' | 'NOT_STARTED';
+  status:
+    | 'CHECKED_IN'
+    | 'CHECKED_OUT'
+    | 'ON_LEAVE'
+    | 'WFH'
+    | 'ABSENT'
+    | 'WEEKEND'
+    | 'HOLIDAY'
+    | 'NOT_STARTED';
   record: AttendanceRecordView | null;
 }
 
@@ -113,7 +124,8 @@ export class AttendanceService {
 
   async today(actor: AuthUser): Promise<TodayAttendanceView> {
     const s = this.settings.getAll();
-    const today = todayInTimezone(s.companyTimezone);
+    const now = new Date();
+    const today = todayInTimezone(s.companyTimezone, now);
     const [user, record, dayInfo] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({
         where: { id: actor.id },
@@ -126,12 +138,18 @@ export class AttendanceService {
     ]);
 
     return {
+      serverNow: now.toISOString(),
       enabled: s.attendanceEnabled,
       date: toIsoDate(today),
       dayType: dayInfo.dayType,
       consentRequired: s.attendanceLocationPolicy !== 'OFF' && user.attendanceConsentAt === null,
       locationPolicy: s.attendanceLocationPolicy,
-      requiredMinutes: s.attendanceRequiredMinutes,
+      requiredMinutes: requiredMinutesFor({
+        requiredMinutes: s.attendanceRequiredMinutes,
+        dayType: record?.dayType ?? dayInfo.dayType,
+        countNonWorkingDayWorkAsExtra: s.attendanceCountNonWorkingDayWorkAsExtra,
+        isHalfDayLeave: dayInfo.isHalfDayLeave,
+      }),
       wfhRequiresCheckIn: s.attendanceWfhRequiresCheckIn,
       record: record ? toRecordView(record) : null,
     };
@@ -142,7 +160,9 @@ export class AttendanceService {
     if (!s.attendanceEnabled) throw new ForbiddenException('Attendance tracking is disabled');
 
     const location = this.validateLocation(dto, s.attendanceLocationPolicy);
-    const today = todayInTimezone(s.companyTimezone);
+    // The server clock is the only clock: the day and the stamp come from the same instant.
+    const now = new Date();
+    const today = todayInTimezone(s.companyTimezone, now);
     const existing = await this.prisma.attendanceRecord.findUnique({
       where: { userId_date: { userId: actor.id, date: today } },
       select: { id: true },
@@ -150,7 +170,6 @@ export class AttendanceService {
     if (existing) throw new ConflictException('You have already checked in today');
 
     const dayInfo = await this.dayContext(actor.id, today);
-    const now = new Date();
 
     const record = await this.prisma.$transaction(async (tx) => {
       if (dto.consent) {
@@ -195,7 +214,8 @@ export class AttendanceService {
     if (!s.attendanceEnabled) throw new ForbiddenException('Attendance tracking is disabled');
 
     const location = this.validateLocation(dto, s.attendanceLocationPolicy);
-    const today = todayInTimezone(s.companyTimezone);
+    const now = new Date();
+    const today = todayInTimezone(s.companyTimezone, now);
     const existing = await this.prisma.attendanceRecord.findUnique({
       where: { userId_date: { userId: actor.id, date: today } },
     });
@@ -203,7 +223,6 @@ export class AttendanceService {
     if (existing.checkOutAt) throw new ConflictException('You have already checked out today');
 
     const dayInfo = await this.dayContext(actor.id, today);
-    const now = new Date();
     const evaluation = evaluateDuration({
       checkInAt: existing.checkInAt,
       checkOutAt: now,
@@ -437,8 +456,7 @@ export class AttendanceService {
       return { status: 'UNAVAILABLE', lat: null, lng: null, accuracyM: null };
     }
     const status: LocationStatus = dto.locationStatus ?? 'UNAVAILABLE';
-    const hasCoords =
-      status === 'OK' && typeof dto.lat === 'number' && typeof dto.lng === 'number';
+    const hasCoords = status === 'OK' && typeof dto.lat === 'number' && typeof dto.lng === 'number';
     if (policy === 'REQUIRE' && !hasCoords) {
       throw new BadRequestException('Location access is required to check in or check out');
     }

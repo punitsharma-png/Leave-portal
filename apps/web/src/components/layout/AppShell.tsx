@@ -189,10 +189,6 @@ function TopBar() {
       <div className="hidden md:block" />
       <div className="flex items-center gap-1.5 sm:gap-3">
         <NotificationBell />
-        <div className="hidden text-right sm:block">
-          <p className="text-sm leading-tight font-medium text-ink">{user.name}</p>
-          <p className="text-xs text-muted-foreground">{user.email}</p>
-        </div>
         <RoleBadge role={user.role.name} />
         <DropdownMenu>
           <DropdownMenuTrigger

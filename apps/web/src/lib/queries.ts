@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from './api';
+import { getCompanyTimeZone, setCompanyTimeZone } from './time';
 import type { CalendarMonth, LeaveType, Settings } from './types';
 
 /** Query keys in one place so mutations can invalidate precisely. */
@@ -28,10 +29,20 @@ export const qk = {
 
 const get = async <T>(url: string): Promise<T> => (await api.get<T>(url)).data;
 
+/** The company time zone from the settings (IST until they load); re-renders when it arrives. */
+export function useCompanyTimeZone(): string {
+  const { data } = useSettings();
+  return data?.companyTimezone ?? getCompanyTimeZone();
+}
+
 export function useSettings() {
   return useQuery({
     queryKey: qk.settings,
-    queryFn: () => get<Settings>('/settings'),
+    queryFn: async () => {
+      const settings = await get<Settings>('/settings');
+      setCompanyTimeZone(settings.companyTimezone);
+      return settings;
+    },
     // Short: an Admin's change should reach open screens within about half a minute.
     staleTime: 30_000,
   });

@@ -1,5 +1,6 @@
 import { differenceInMinutes, format, parseISO } from 'date-fns';
 import { toDate } from '@/lib/dates';
+import { serverNow } from '@/lib/time';
 import type { PlanSegmentView, PlanTotals } from '@/lib/types';
 import { days, formatNumber } from '@/lib/utils';
 
@@ -42,7 +43,7 @@ export function fmtDateTime(iso: string): string {
 }
 
 /** "in 1 day 3 h", "in 45 min", "any moment now" */
-export function countdown(iso: string, now: Date = new Date()): string {
+export function countdown(iso: string, now: Date = serverNow()): string {
   const minutes = differenceInMinutes(parseISO(iso), now);
   if (minutes <= 0) return 'any moment now';
   if (minutes < 60) return `in ${minutes} min`;

@@ -6,7 +6,6 @@ import {
   IsEmail,
   IsIn,
   IsInt,
-  IsNumber,
   IsOptional,
   IsString,
   Matches,
@@ -15,11 +14,7 @@ import {
   Min,
   MinLength,
   IsUUID,
-  NotEquals,
   ValidateIf,
-  Validate,
-  ValidatorConstraint,
-  type ValidatorConstraintInterface,
 } from 'class-validator';
 
 const trim = ({ value }: { value: unknown }): unknown =>
@@ -36,16 +31,6 @@ const emptyToNull = ({ value }: { value: unknown }): unknown =>
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d).{8,72}$/;
 const PASSWORD_MESSAGE = 'Password must be 8-72 characters with at least one letter and one number';
-
-@ValidatorConstraint({ name: 'halfStep' })
-class HalfStep implements ValidatorConstraintInterface {
-  validate(value: unknown): boolean {
-    return typeof value === 'number' && Number.isInteger(value * 2);
-  }
-  defaultMessage(): string {
-    return '$property must be in steps of 0.5 days';
-  }
-}
 
 class UserProfileFields {
   @ApiProperty({ example: 'EMP007' })
@@ -227,21 +212,4 @@ export class BalancesQueryDto {
   @Min(2000)
   @Max(2100)
   year?: number;
-}
-
-export class AdjustBalanceDto {
-  @ApiProperty({ example: 2, description: 'Days to add (positive) or remove (negative)' })
-  @IsNumber()
-  @NotEquals(0, { message: 'Adjustment cannot be zero' })
-  @Min(-365)
-  @Max(365)
-  @Validate(HalfStep)
-  delta!: number;
-
-  @ApiProperty({ example: 'Compensation for weekend work' })
-  @Transform(trim)
-  @IsString()
-  @MinLength(3, { message: 'A reason of at least 3 characters is required' })
-  @MaxLength(300)
-  reason!: string;
 }

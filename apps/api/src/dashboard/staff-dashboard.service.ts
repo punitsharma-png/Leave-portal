@@ -375,7 +375,7 @@ export class StaffDashboardService {
         link: link('/holidays', { year: String(year) }),
       });
     }
-    if (viewer.permissions.includes('balances.manage')) {
+    if (viewer.permissions.includes('users.manage')) {
       const missing = await this.prisma.user.count({
         where: { ...TRACKED_USER, balances: { none: { year } } },
       });

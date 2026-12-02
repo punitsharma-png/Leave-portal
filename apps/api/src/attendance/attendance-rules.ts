@@ -23,6 +23,24 @@ export interface DurationEvaluation {
 }
 
 /**
+ * The minutes expected on a day: none on a weekend, holiday or leave day that counts as extra,
+ * half on an approved half-day leave, otherwise the full requirement. Used both when a record is
+ * evaluated at check-out and when the check-out dialog compares the time worked so far.
+ */
+export function requiredMinutesFor(input: {
+  requiredMinutes: number;
+  dayType: DayType;
+  countNonWorkingDayWorkAsExtra: boolean;
+  isHalfDayLeave?: boolean;
+}): number {
+  const nonWorkingExtra =
+    input.countNonWorkingDayWorkAsExtra &&
+    (input.dayType === 'WEEKEND' || input.dayType === 'HOLIDAY' || input.dayType === 'LEAVE');
+  if (nonWorkingExtra) return 0;
+  return input.isHalfDayLeave ? Math.round(input.requiredMinutes / 2) : input.requiredMinutes;
+}
+
+/**
  * Computes worked minutes and duration status at check-out so future setting changes
  * never rewrite historical records.
  */
@@ -43,11 +61,7 @@ export function evaluateDuration(input: {
     input.countNonWorkingDayWorkAsExtra &&
     (input.dayType === 'WEEKEND' || input.dayType === 'HOLIDAY' || input.dayType === 'LEAVE');
 
-  const requiredMinutes = nonWorkingExtra
-    ? 0
-    : input.isHalfDayLeave
-      ? Math.round(input.requiredMinutes / 2)
-      : input.requiredMinutes;
+  const requiredMinutes = requiredMinutesFor(input);
 
   const varianceMinutes = workedMinutes - requiredMinutes;
   let durationStatus: DurationStatus;

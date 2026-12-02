@@ -19,7 +19,6 @@ export const ADMIN: Permission[] = [
   'users.manage',
   'roles.manage',
   'settings.manage',
-  'balances.manage',
 ];
 
 export const SETTINGS: Settings = {

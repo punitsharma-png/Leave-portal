@@ -1,11 +1,10 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
-import { History, Loader2, Minus, Plus } from 'lucide-react';
+import { companyYear } from '@/lib/time';
+import { History } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
-import { describedBy, Field } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -14,7 +13,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
   Select,
@@ -29,9 +27,9 @@ import { qk } from '@/lib/queries';
 import type { BalanceView, UserView } from '@/lib/types';
 import { cn, formatNumber } from '@/lib/utils';
 
-/** Admin: balances per leave type and year; add or remove days with a required reason. */
+/** Admin: balances per leave type and year, with the history of past adjustments. Read-only. */
 export function BalancesDialog({ user, onClose }: { user: UserView | null; onClose: () => void }) {
-  const thisYear = new Date().getFullYear();
+  const thisYear = companyYear();
   const [year, setYear] = useState(thisYear);
   const balances = useQuery({
     queryKey: [...qk.users, user?.id, 'balances', year],
@@ -95,39 +93,7 @@ export function BalancesDialog({ user, onClose }: { user: UserView | null; onClo
 }
 
 function BalanceRow({ balance: b }: { balance: BalanceView }) {
-  const queryClient = useQueryClient();
-  const [delta, setDelta] = useState('');
-  const [reason, setReason] = useState('');
-  const [touched, setTouched] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
-  const n = Number(delta);
-  const deltaError =
-    delta === '' || !Number.isFinite(n) || n === 0
-      ? 'Enter a number of days (e.g. 2 or -1)'
-      : !Number.isInteger(n * 2)
-        ? 'Use steps of 0.5 days'
-        : b.allocated + n < 0
-          ? `Cannot remove more than ${formatNumber(b.allocated)} allocated days`
-          : undefined;
-  const reasonError = reason.trim().length < 3 ? 'A reason is required' : undefined;
-  const dId = `delta-${b.id}`;
-  const rId = `reason-${b.id}`;
-
-  const adjust = useMutation({
-    mutationFn: async () =>
-      (await api.post(`/balances/${b.id}/adjust`, { delta: n, reason: reason.trim() })).data,
-    onSuccess: () => {
-      toast.success(
-        `${b.leaveType}: ${n > 0 ? 'added' : 'removed'} ${formatNumber(Math.abs(n))} day(s)`,
-      );
-      setDelta('');
-      setReason('');
-      setTouched(false);
-      void queryClient.invalidateQueries({ queryKey: qk.users });
-      void queryClient.invalidateQueries({ queryKey: qk.dashboard });
-    },
-    onError: (e) => toast.error(errorMessage(e)),
-  });
 
   return (
     <li className="rounded-md border p-3">
@@ -163,49 +129,6 @@ function BalanceRow({ balance: b }: { balance: BalanceView }) {
           </div>
         ))}
       </dl>
-
-      <form
-        className="mt-3 grid gap-2 sm:grid-cols-[120px_1fr_auto]"
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          setTouched(true);
-          if (!deltaError && !reasonError) adjust.mutate();
-        }}
-      >
-        <Field id={dId} label="Days (+/-)" error={touched ? deltaError : undefined}>
-          <Input
-            id={dId}
-            inputMode="decimal"
-            placeholder="e.g. 2"
-            className="h-11"
-            value={delta}
-            onChange={(e) => setDelta(e.target.value)}
-            aria-invalid={touched && deltaError ? true : undefined}
-            aria-describedby={describedBy(dId, touched ? deltaError : undefined)}
-          />
-        </Field>
-        <Field id={rId} label="Reason" error={touched ? reasonError : undefined}>
-          <Input
-            id={rId}
-            maxLength={300}
-            className="h-11"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            aria-invalid={touched && reasonError ? true : undefined}
-            aria-describedby={describedBy(rId, touched ? reasonError : undefined)}
-          />
-        </Field>
-        <Button
-          type="submit"
-          variant="outline"
-          className="h-11 self-end"
-          disabled={adjust.isPending}
-        >
-          {adjust.isPending ? <Loader2 className="animate-spin" /> : n < 0 ? <Minus /> : <Plus />}{' '}
-          Adjust
-        </Button>
-      </form>
 
       {b.adjustments.length > 0 && (
         <div className="mt-2">

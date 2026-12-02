@@ -9,7 +9,6 @@ export const PERMISSIONS = [
   'users.manage',
   'roles.manage',
   'settings.manage',
-  'balances.manage',
   'attendance.mark',
   'attendance.view_all',
 ] as const;
@@ -40,7 +39,7 @@ const HR_PERMISSIONS: Permission[] = [
 export const SYSTEM_ROLE_PERMISSIONS: Record<SystemRoleName, Permission[]> = {
   EMPLOYEE: ['dashboard.view', 'leave.apply', 'request.view_own', 'attendance.mark'],
   HR: HR_PERMISSIONS,
-  ADMIN: [...HR_PERMISSIONS, 'users.manage', 'roles.manage', 'settings.manage', 'balances.manage'],
+  ADMIN: [...HR_PERMISSIONS, 'users.manage', 'roles.manage', 'settings.manage'],
 };
 
 /**
@@ -71,7 +70,6 @@ export const PERMISSION_DESCRIPTIONS: Record<Permission, string> = {
   'users.manage': 'Add, edit and deactivate users',
   'roles.manage': 'Create roles and assign them to users',
   'settings.manage': 'Change business rules and leave types',
-  'balances.manage': 'View and adjust employee leave balances',
   'attendance.mark': 'Check in and out, and see own attendance',
   'attendance.view_all': "View every employee's check-in, check-out and location",
 };

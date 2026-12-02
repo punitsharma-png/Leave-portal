@@ -26,7 +26,6 @@ const ADMIN: Permission[] = [
   'users.manage',
   'roles.manage',
   'settings.manage',
-  'balances.manage',
 ];
 
 describe('navigation from permissions', () => {
@@ -138,7 +137,7 @@ describe('route protection', () => {
     expect(screen.queryByText('apply form')).not.toBeInTheDocument();
   });
 
-  it('shows only permitted links in the shell, with the user and role', async () => {
+  it('shows only permitted links in the shell, with the role', async () => {
     renderWithApp(
       <AppShell>
         <p>page</p>
@@ -152,8 +151,9 @@ describe('route protection', () => {
     expect(nav).not.toHaveTextContent('Settings');
     const active = screen.getAllByRole('link', { name: 'Approvals' })[0];
     expect(active).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByText('Rohan Verma')).toBeInTheDocument();
+    // the name and email live in the avatar menu, not the top bar
     expect(screen.getByText('HR')).toBeInTheDocument();
+    expect(screen.queryByText('Rohan Verma')).not.toBeInTheDocument();
   });
 
   it('gives Admin a "More" tab on mobile for the extra pages', async () => {
