@@ -1,9 +1,10 @@
 import { InjectQueue } from '@nestjs/bullmq';
-import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import type { EmailLog } from '@prisma/client';
 import type { Queue } from 'bullmq';
 import { mailConfig } from '../config/mail.config';
+import { queueConfig } from '../config/queue.config';
 import { QUEUE_ADD_TIMEOUT_MS, withTimeout } from '../common/async';
 import { todayInTimezone, toIsoDate } from '../common/dates';
 import { fmtDateTime } from '../common/format';
@@ -96,6 +97,9 @@ export class MailService {
     private readonly logs: EmailLogService,
     private readonly emitter: EventEmitter2,
     private readonly settings: SettingsService,
+    @Optional()
+    @Inject(queueConfig.KEY)
+    private readonly queueSettings?: ConfigType<typeof queueConfig>,
   ) {}
 
   context(): RenderContext {
@@ -210,6 +214,14 @@ export class MailService {
   }
 
   private async addJob(id: string): Promise<void> {
+    if (process.env.VERCEL === '1' && this.queueSettings && !this.queueSettings.runWorkers) {
+      try {
+        await this.deliver(id, true);
+      } catch (error) {
+        this.logger.warn(`Inline email ${id} failed: ${(error as Error).message}`);
+      }
+      return;
+    }
     try {
       await withTimeout(
         this.queue.add(JOBS.EMAIL_SEND, { emailLogId: id }, { jobId: JOB_IDS.email(id) }),

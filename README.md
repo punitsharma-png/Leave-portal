@@ -151,6 +151,24 @@ their own process:
 Settings changes reach the worker through Redis pub/sub, and a reload every 60 seconds catches
 anything missed. Both processes shut down cleanly on SIGTERM.
 
+### Deploying the full monorepo to Vercel
+
+Root `vercel.json` configures **Vercel Services** so both `apps/web` (Next.js) and `apps/api`
+(NestJS) deploy together under one Vercel project and domain (`/api/*` routes directly to `apps/api`,
+everything else goes to `apps/web`):
+
+1. Keep Vercel **Project Settings -> General -> Root Directory** at the repository root (`.`).
+2. Add the backend environment variables in Vercel **Settings -> Environment Variables**:
+   - Required: `DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` (32+ chars, must differ),
+     `COOKIE_SECURE=true`, `NODE_ENV=production`.
+   - Recommended: `REDIS_URL` (for live SSE notifications & rate-limiting), `WEB_ORIGIN` (your Vercel
+     URL), `CRON_SECRET` (24+ chars, enables the daily Vercel Cron on `/api/cron/maintenance` and
+     `/api/cron/rollover`), and `MAIL_*` if using Gmail.
+3. On Vercel (`VERCEL=1`), `RUN_WORKERS` defaults to `false`, and emails + announcements execute
+   inline so no separate worker daemon is required.
+4. Run `npm run db:deploy` (and `npm run db:seed` for initial setup) once against your Postgres
+   database before using the deployed app.
+
 ---
 
 ## 3. Project layout
