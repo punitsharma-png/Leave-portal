@@ -11,6 +11,17 @@ export function configureApp(app: INestApplication, options: { swagger: boolean 
   const config = app.get<ConfigService<AppEnv, true>>(ConfigService);
 
   app.setGlobalPrefix('api');
+  // Trust the first proxy hop (e.g. Vercel / Nginx) in production so per-IP throttling and auth
+  // audit logs see the client IP from X-Forwarded-For instead of sharing the proxy IP.
+  if (config.get('NODE_ENV', { infer: true }) === 'production') {
+    const adapter = app.getHttpAdapter();
+    if (adapter.getType() === 'express') {
+      (adapter.getInstance() as { set: (key: string, value: unknown) => void }).set(
+        'trust proxy',
+        1,
+      );
+    }
+  }
   app.use(helmet());
   app.use(cookieParser());
   app.enableCors({ origin: config.get('WEB_ORIGIN', { infer: true }), credentials: true });

@@ -1,20 +1,9 @@
-import { timingSafeEqual } from 'node:crypto';
-import {
-  Body,
-  Controller,
-  Get,
-  Headers,
-  HttpCode,
-  HttpStatus,
-  Post,
-  Query,
-  ServiceUnavailableException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Post, Query } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { AuthUser } from '../auth/auth.types';
 import { CurrentUser, Public, RequirePermissions } from '../auth/decorators';
+import { verifyCronSecret } from '../common/cron-secret';
 import type { AppEnv } from '../config/env.validation';
 import { RolloverYearDto } from './rollover.dto';
 import {
@@ -65,14 +54,9 @@ export class RolloverController {
   })
   async cron(
     @Headers('x-cron-secret') secret: string | undefined,
+    @Headers('authorization') authorization: string | undefined,
   ): Promise<{ fromYear: number; alreadyDone: boolean; carried?: number; employees?: number }> {
-    const expected = this.config.get('CRON_SECRET', { infer: true });
-    if (!expected) throw new ServiceUnavailableException('The cron endpoint is not configured');
-    const given = Buffer.from(secret ?? '');
-    const wanted = Buffer.from(expected);
-    if (given.length !== wanted.length || !timingSafeEqual(given, wanted)) {
-      throw new UnauthorizedException('Invalid cron secret');
-    }
+    verifyCronSecret(this.config.get('CRON_SECRET', { infer: true }), { secret, authorization });
     const out = await this.rollover.runFromCron();
     return {
       fromYear: out.fromYear,

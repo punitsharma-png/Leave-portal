@@ -1,8 +1,10 @@
 import { InjectQueue } from '@nestjs/bullmq';
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import type { ConfigType } from '@nestjs/config';
 import { OnEvent } from '@nestjs/event-emitter';
 import type { Queue } from 'bullmq';
 import { QUEUE_ADD_TIMEOUT_MS, withTimeout } from '../../common/async';
+import { queueConfig } from '../../config/queue.config';
 import { EVENTS } from '../../events/event-names';
 import { PlanApprovedEvent, PlanAutoApprovedEvent } from '../../events/plan.event';
 import { RequestApprovedEvent } from '../../events/request.event';
@@ -25,6 +27,9 @@ export class FanoutListener {
     @InjectQueue(QUEUES.NOTIFICATIONS) private readonly queue: Queue<AnnounceJobData>,
     private readonly processor: AnnounceProcessor,
     private readonly settings: SettingsService,
+    @Optional()
+    @Inject(queueConfig.KEY)
+    private readonly queueSettings?: ConfigType<typeof queueConfig>,
   ) {}
 
   @OnEvent(EVENTS.REQUEST_APPROVED, ASYNC)
@@ -46,6 +51,10 @@ export class FanoutListener {
     if (!this.settings.get('announceToEveryone')) return;
     const channels = this.settings.get('notificationChannels')[data.event];
     if (!channels.inApp && !channels.email) return;
+    if (process.env.VERCEL === '1' && this.queueSettings && !this.queueSettings.runWorkers) {
+      await this.announceInline(data);
+      return;
+    }
     try {
       await withTimeout(
         this.queue.add(JOBS.ANNOUNCE, data, { jobId: JOB_IDS.announce(data.kind, data.entityId) }),
@@ -55,11 +64,15 @@ export class FanoutListener {
       this.logger.warn(
         `Queue unavailable (${(error as Error).message}); announcing ${data.kind} ${data.entityId} inline`,
       );
-      try {
-        await this.processor.announce(data);
-      } catch (inline) {
-        this.logger.error(`Announcement for ${data.entityId} failed: ${(inline as Error).message}`);
-      }
+      await this.announceInline(data);
+    }
+  }
+
+  private async announceInline(data: AnnounceJobData): Promise<void> {
+    try {
+      await this.processor.announce(data);
+    } catch (inline) {
+      this.logger.error(`Announcement for ${data.entityId} failed: ${(inline as Error).message}`);
     }
   }
 }

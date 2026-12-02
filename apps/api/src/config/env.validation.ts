@@ -103,6 +103,6 @@ export function validateEnv(raw: Record<string, unknown>): AppEnv {
     CRON_SECRET: cronSecret,
     REDIS_URL: redisUrl(raw),
     QUEUE_PREFIX: queuePrefix,
-    RUN_WORKERS: bool(raw, 'RUN_WORKERS', true),
+    RUN_WORKERS: bool(raw, 'RUN_WORKERS', raw['VERCEL'] !== '1'),
   };
 }
