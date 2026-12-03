@@ -425,7 +425,14 @@ Requests, approvals and plans only **emit domain events**; they never import not
      claim) and one email (`compoff-submitted`, Reply-To the employee) go to the people who decide
      it: active HR and Admin by the approval routing (an HR person's own claim goes to Admin only),
      never the employee or their linked account, and never a manager who is not in the routing.
-     Approving or rejecting a claim sends no notification. Neither message contains a location.
+     Neither message contains a location.
+   - **Comp-off decision:** approving or rejecting a claim emits `compoff.approved` or
+     `compoff.rejected`. The employee who made the claim gets an in-app row (written with the
+     decision, linking to `/apply?tab=comp-off`) and one email (`compoff-approved` or
+     `compoff-rejected`, From "<Approver> (HR) via LeaveApp", Reply-To the approver). The approved
+     message says how many days were added and to which leave type; the rejected one carries the
+     approver's reason. Nobody is notified about their own action (a sole Admin deciding their own
+     claim sends nothing). Both events have their own `notificationChannels` entry.
    - A listener failure is logged and never reaches the user.
 4. **Email sending:**
    - Network errors, 429, 5xx and rate limits are retried: 5 attempts, starting at 30 seconds.

@@ -1,7 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { ApprovalRoutingService } from '../../approvals/approval-routing.service';
-import { CompOffSubmittedEvent } from '../../events/comp-off.event';
+import {
+  CompOffApprovedEvent,
+  CompOffRejectedEvent,
+  CompOffSubmittedEvent,
+} from '../../events/comp-off.event';
 import { EVENTS, type EventName } from '../../events/event-names';
 import {
   PlanApprovedEvent,
@@ -127,6 +131,35 @@ export class EmailListener {
         to: approvers.map((a) => a.email),
         replyTo: loaded.requester.email,
         ...this.mail.identity(loaded.requester),
+      });
+    });
+  }
+
+  @OnEvent(EVENTS.COMPOFF_APPROVED, ASYNC)
+  onCompOffApproved(event: CompOffApprovedEvent): Promise<void> {
+    return this.compOffDecided(event, 'compoff-approved');
+  }
+
+  @OnEvent(EVENTS.COMPOFF_REJECTED, ASYNC)
+  onCompOffRejected(event: CompOffRejectedEvent): Promise<void> {
+    return this.compOffDecided(event, 'compoff-rejected');
+  }
+
+  /** To the employee, From "<Approver> (HR) via LeaveApp", Reply-To the approver. */
+  private compOffDecided(
+    event: CompOffApprovedEvent | CompOffRejectedEvent,
+    template: 'compoff-approved' | 'compoff-rejected',
+  ): Promise<void> {
+    return this.guard(event.name, event.compOffId, async () => {
+      const loaded = await this.facts.compOffDecision(event.compOffId);
+      // Nobody is mailed about their own action (a sole Admin deciding their own claim).
+      if (!loaded || loaded.decider.id === loaded.requester.id) return;
+      await this.mail.enqueue({
+        template,
+        data: loaded.data,
+        to: [loaded.requester.email],
+        replyTo: loaded.decider.email,
+        ...this.mail.identity(loaded.decider, deciderLabel(loaded.decider)),
       });
     });
   }

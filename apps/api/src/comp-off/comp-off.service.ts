@@ -8,7 +8,11 @@ import {
 } from '@nestjs/common';
 import type { CompOffStatus, Prisma } from '@prisma/client';
 import { DomainEventsService } from '../events/domain-events.service';
-import { CompOffSubmittedEvent } from '../events/comp-off.event';
+import {
+  CompOffApprovedEvent,
+  CompOffRejectedEvent,
+  CompOffSubmittedEvent,
+} from '../events/comp-off.event';
 import { AuditService } from '../audit/audit.service';
 import type { AuthUser } from '../auth/auth.types';
 import { ApprovalRoutingService } from '../approvals/approval-routing.service';
@@ -146,7 +150,8 @@ export class CompOffService {
   }
 
   async approve(id: string, actor: AuthUser, note?: string): Promise<CompOffView> {
-    return this.prisma.$transaction(async (tx) => {
+    const decided: { event?: CompOffApprovedEvent } = {};
+    const view = await this.prisma.$transaction(async (tx) => {
       const locked = await tx.$queryRaw<
         { id: string }[]
       >`SELECT id FROM "CompOffGrant" WHERE id = ${id} FOR UPDATE`;
@@ -222,12 +227,19 @@ export class CompOffService {
         },
         tx,
       );
+      // The employee's in-app row commits with the decision (or not at all).
+      decided.event = new CompOffApprovedEvent(id, claim.userId, actor.id);
+      await this.events.recordInTx(tx, decided.event);
       return toView(updated);
     });
+    // After commit: email and live delivery. Never affects the decision.
+    if (decided.event) this.events.publish(decided.event);
+    return view;
   }
 
   async reject(id: string, actor: AuthUser, note: string): Promise<CompOffView> {
-    return this.prisma.$transaction(async (tx) => {
+    const decided: { event?: CompOffRejectedEvent } = {};
+    const view = await this.prisma.$transaction(async (tx) => {
       const locked = await tx.$queryRaw<
         { id: string }[]
       >`SELECT id FROM "CompOffGrant" WHERE id = ${id} FOR UPDATE`;
@@ -263,7 +275,11 @@ export class CompOffService {
         },
         tx,
       );
+      decided.event = new CompOffRejectedEvent(id, claim.userId, actor.id);
+      await this.events.recordInTx(tx, decided.event);
       return toView(updated);
     });
+    if (decided.event) this.events.publish(decided.event);
+    return view;
   }
 }

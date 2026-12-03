@@ -30,6 +30,8 @@ const ICONS: Record<string, { icon: LucideIcon; className: string }> = {
   'plan.auto_approval_reminder': { icon: AlarmClock, className: 'text-pending' },
   'plan.auto_approval_skipped': { icon: TriangleAlert, className: 'text-pending' },
   'compoff.submitted': { icon: Inbox, className: 'text-pending' },
+  'compoff.approved': { icon: CheckCircle2, className: 'text-approved' },
+  'compoff.rejected': { icon: XCircle, className: 'text-primary' },
 };
 
 export function iconFor(item: Pick<NotificationItem, 'type' | 'kind'>): {

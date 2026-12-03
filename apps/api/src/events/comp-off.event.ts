@@ -14,3 +14,31 @@ export class CompOffSubmittedEvent extends DomainEvent {
     super(requesterId, actorId, occurredAt);
   }
 }
+
+/** An approver approved the claim (the days are already credited). `actorId` is the approver. */
+export class CompOffApprovedEvent extends DomainEvent {
+  readonly name = EVENTS.COMPOFF_APPROVED;
+
+  constructor(
+    readonly compOffId: string,
+    requesterId: string,
+    actorId: string | null,
+    occurredAt?: Date,
+  ) {
+    super(requesterId, actorId, occurredAt);
+  }
+}
+
+/** An approver rejected the claim. `actorId` is the approver. */
+export class CompOffRejectedEvent extends DomainEvent {
+  readonly name = EVENTS.COMPOFF_REJECTED;
+
+  constructor(
+    readonly compOffId: string,
+    requesterId: string,
+    actorId: string | null,
+    occurredAt?: Date,
+  ) {
+    super(requesterId, actorId, occurredAt);
+  }
+}

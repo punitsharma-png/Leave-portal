@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { toIsoDate } from '../common/dates';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
-import type { CompOffSubmittedData } from './templates/comp-off-templates';
+import type { CompOffDecidedData, CompOffSubmittedData } from './templates/comp-off-templates';
 import type { Decider, PlanSummary, RequestSummary } from './templates';
 
 export interface Person {
@@ -144,6 +144,42 @@ export class EmailFactsService {
         days: Number(grant.days),
         reason: grant.reason,
         workedMinutes: attendance?.workedMinutes ?? null,
+      },
+    };
+  }
+
+  /** A decided claim: the employee, the approver and what the email says about the decision. */
+  async compOffDecision(id: string): Promise<{
+    data: CompOffDecidedData;
+    requester: Person;
+    decider: Decider & Person;
+  } | null> {
+    const grant = await this.prisma.compOffGrant.findUnique({
+      where: { id },
+      include: { user: { select: { id: true, name: true, email: true } } },
+    });
+    if (!grant) return null;
+    const decider = await this.decider(grant.decidedById);
+    if (!decider) return null;
+    const creditedTo =
+      grant.status === 'APPROVED' && grant.leaveTypeId !== null
+        ? ((
+            await this.prisma.leaveType.findUnique({
+              where: { id: grant.leaveTypeId },
+              select: { name: true },
+            })
+          )?.name ?? null)
+        : null;
+    return {
+      requester: grant.user,
+      decider,
+      data: {
+        compOffId: grant.id,
+        workDate: toIsoDate(grant.workDate),
+        days: Number(grant.days),
+        decider: { name: decider.name, roleName: decider.roleName },
+        creditedTo,
+        comment: grant.decisionNote,
       },
     };
   }

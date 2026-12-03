@@ -17,7 +17,11 @@ import {
   PlanSubmittedEvent,
 } from '../events/plan.event';
 import { fmtDateTime, fmtDays } from '../common/format';
-import { CompOffSubmittedEvent } from '../events/comp-off.event';
+import {
+  CompOffApprovedEvent,
+  CompOffRejectedEvent,
+  CompOffSubmittedEvent,
+} from '../events/comp-off.event';
 import {
   RequestApprovedEvent,
   RequestCancelledEvent,
@@ -26,6 +30,8 @@ import {
 } from '../events/request.event';
 import { SettingsService } from '../settings/settings.service';
 import {
+  compOffApprovedText,
+  compOffRejectedText,
   compOffSubmittedText,
   type NotificationText,
   type PlanFacts,
@@ -80,6 +86,9 @@ export class DirectRecipientsRecorder implements TransactionalEventRecorder, OnM
 
   private async build(tx: Db, event: DomainEvent): Promise<NotificationInput[]> {
     if (event instanceof CompOffSubmittedEvent) return this.buildCompOff(tx, event);
+    if (event instanceof CompOffApprovedEvent || event instanceof CompOffRejectedEvent) {
+      return this.buildCompOffDecision(tx, event);
+    }
     if (event instanceof RequestSubmittedEvent) {
       const facts = await this.requestFacts(tx, event.requestId);
       return this.toApprovers(tx, event, facts, requestSubmittedText(facts, this.currentYear()));
@@ -156,6 +165,25 @@ export class DirectRecipientsRecorder implements TransactionalEventRecorder, OnM
     return [...new Set(ids)]
       .filter((id) => !requester.samePersonIds.includes(id))
       .map((recipientId) => ({ ...text, recipientId, entityId: grant.id }));
+  }
+
+  /** The employee who made the claim hears the decision (and who made it). */
+  private async buildCompOffDecision(
+    tx: Db,
+    event: CompOffApprovedEvent | CompOffRejectedEvent,
+  ): Promise<NotificationInput[]> {
+    const grant = await tx.compOffGrant.findUnique({
+      where: { id: event.compOffId },
+      select: { id: true, workDate: true, days: true, decisionNote: true },
+    });
+    if (!grant) return [];
+    const approver = await this.userName(tx, event.actorId);
+    const year = this.currentYear();
+    const text =
+      event instanceof CompOffApprovedEvent
+        ? compOffApprovedText(approver, grant.workDate, Number(grant.days), year)
+        : compOffRejectedText(approver ?? 'an approver', grant.workDate, grant.decisionNote, year);
+    return [{ ...text, recipientId: event.requesterId, entityId: grant.id }];
   }
 
   private async buildPlan(tx: Db, event: DomainEvent): Promise<NotificationInput[]> {

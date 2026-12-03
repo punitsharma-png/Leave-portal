@@ -75,6 +75,17 @@ describe('Comp-off notifications (e2e)', () => {
         where: { dedupeKey: { startsWith: `compoff.submitted:${id}:` } },
       });
     }
+    // Tests delete a claim to re-claim the same date, which orphans its rows: the notifications and
+    // emails of a test claim are found by the 2020 work date instead (no real claim is that old).
+    await prisma.notification.deleteMany({
+      where: { type: 'compoff.submitted', message: { contains: ' 2020' } },
+    });
+    await prisma.emailLog.deleteMany({
+      where: {
+        template: 'compoff-submitted',
+        payload: { path: ['data', 'workDate'], string_starts_with: '2020-' },
+      },
+    });
     await prisma.auditLog.deleteMany({
       where: { entityType: 'CompOffGrant', entityId: { in: grantIds } },
     });

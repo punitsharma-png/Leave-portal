@@ -32,6 +32,7 @@ export const LINKS = {
   approvalsCompOff: (compOffId: string): string =>
     `/approvals?section=comp-off&id=${encodeURIComponent(compOffId)}`,
   myRequests: (): string => '/apply',
+  myCompOff: (): string => '/apply?tab=comp-off',
   presence: (): string => '/presence',
 } as const;
 
@@ -217,6 +218,38 @@ export function compOffSubmittedText(
     title: 'Comp-off request',
     message: `${employeeName} has a comp-off request for work on ${fmtDateRange(workDate, workDate, currentYear)}`,
     link: LINKS.approvalsCompOff(compOffId),
+  };
+}
+
+/** To the employee: the claim was approved and the days are on their balance. */
+export function compOffApprovedText(
+  approverName: string | null,
+  workDate: Date,
+  days: number,
+  currentYear: number,
+): NotificationText {
+  const date = fmtDateRange(workDate, workDate, currentYear);
+  return {
+    type: EVENTS.COMPOFF_APPROVED,
+    title: 'Comp-off approved',
+    message: `Your comp-off for work on ${date} was approved${approverName ? ` by ${approverName}` : ''}. ${fmtDays(days)} added to your leave balance.`,
+    link: LINKS.myCompOff(),
+  };
+}
+
+/** To the employee, with the approver's reason. */
+export function compOffRejectedText(
+  approverName: string,
+  workDate: Date,
+  note: string | null,
+  currentYear: number,
+): NotificationText {
+  const date = fmtDateRange(workDate, workDate, currentYear);
+  return {
+    type: EVENTS.COMPOFF_REJECTED,
+    title: 'Comp-off rejected',
+    message: `Your comp-off for work on ${date} was rejected by ${approverName}${note ? `: "${note}"` : '.'}`,
+    link: LINKS.myCompOff(),
   };
 }
 

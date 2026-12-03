@@ -82,4 +82,27 @@ describe('NotificationsSection', () => {
       value: { 'compoff.submitted': { inApp: false, email: true } },
     });
   });
+  it('has comp-off approved and rejected rows for the employee, on in both channels by default', async () => {
+    const spies = mockApi({ 'PATCH /settings/': () => ({}) });
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <NotificationsSection settings={{ ...SETTINGS, notificationChannels: {} }} />
+      </QueryClientProvider>,
+    );
+    for (const label of [
+      'Comp-off approved (to the employee)',
+      'Comp-off rejected (to the employee)',
+    ]) {
+      expect(screen.getByRole('switch', { name: `${label}: in-app` })).toBeChecked();
+      expect(screen.getByRole('switch', { name: `${label}: email` })).toBeChecked();
+    }
+    await userEvent.click(
+      screen.getByRole('switch', { name: 'Comp-off rejected (to the employee): email' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: /Save/ }));
+    expect(spies.patch).toHaveBeenCalledWith('/settings/notificationChannels', {
+      value: { 'compoff.rejected': { inApp: true, email: false } },
+    });
+  });
 });

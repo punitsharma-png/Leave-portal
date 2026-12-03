@@ -175,4 +175,63 @@ describe('email templates', () => {
       expect(email.html).toContain('&lt;script&gt;');
     });
   });
+
+  describe('compoff-approved and compoff-rejected', () => {
+    const approved = SAMPLES['compoff-approved'];
+    const rejected = SAMPLES['compoff-rejected'];
+    const link = 'https://leave.example.com/apply?tab=comp-off';
+
+    it('approved: says who approved it, what was added and where, with the comment', () => {
+      const email = renderTemplate('compoff-approved', approved, SAMPLE_CONTEXT);
+      expect(email.subject).toBe('Approved: comp-off, 6 Dec');
+      for (const part of [
+        'Priya Sharma approved your comp-off',
+        'Casual leave',
+        'Days added',
+        'Thanks for covering the release.',
+        'View my comp-off',
+        link,
+      ])
+        expect(email.html).toContain(part);
+      expect(email.text).toContain('1 day has been added to your Casual leave balance.');
+    });
+
+    it('approved: still reads well when the leave type is unknown, and for half a day', () => {
+      const email = renderTemplate(
+        'compoff-approved',
+        { ...approved, creditedTo: null, comment: null, days: 0.5 },
+        SAMPLE_CONTEXT,
+      );
+      expect(email.text).toContain('half a day has been added to your leave balance.');
+      expect(email.html).not.toContain('Added to');
+      expect(email.html).not.toContain('Comment from');
+    });
+
+    it('rejected: carries the approver reason and adds nothing to the balance', () => {
+      const email = renderTemplate('compoff-rejected', rejected, SAMPLE_CONTEXT);
+      expect(email.subject).toBe('Not approved: comp-off, 6 Dec');
+      for (const part of [
+        'Priya Sharma did not approve your comp-off',
+        'Nothing was added to your leave balance.',
+        'The release work was already part of your weekday plan.',
+        link,
+      ])
+        expect(email.html).toContain(part);
+      expect(
+        renderTemplate('compoff-rejected', { ...rejected, comment: null }, SAMPLE_CONTEXT).html,
+      ).toContain('(no comment)');
+    });
+
+    it('escapes the approver name and the comment', () => {
+      for (const name of ['compoff-approved', 'compoff-rejected'] as const) {
+        const email = renderTemplate(
+          name,
+          { ...SAMPLES[name], comment: EVIL, decider: { name: EVIL, roleName: 'HR' } },
+          SAMPLE_CONTEXT,
+        );
+        expect(email.html).not.toContain('<script>');
+        expect(email.html).toContain('&lt;script&gt;');
+      }
+    });
+  });
 });
