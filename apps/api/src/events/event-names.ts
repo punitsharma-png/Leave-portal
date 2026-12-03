@@ -14,6 +14,7 @@ export const EVENTS = {
   PLAN_CANCELLED: 'plan.cancelled',
   PLAN_AUTO_APPROVAL_REMINDER: 'plan.auto_approval_reminder',
   PLAN_AUTO_APPROVAL_SKIPPED: 'plan.auto_approval_skipped',
+  COMPOFF_SUBMITTED: 'compoff.submitted',
 } as const;
 
 export type EventName = (typeof EVENTS)[keyof typeof EVENTS];

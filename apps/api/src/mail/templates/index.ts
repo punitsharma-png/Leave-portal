@@ -1,3 +1,4 @@
+import { type CompOffSubmittedData, compOffSubmitted } from './comp-off-templates';
 import type { RenderedEmail } from './layout';
 import { type LeaveAnnouncementData, leaveAnnouncement } from './leave-announcement';
 import {
@@ -29,6 +30,7 @@ export interface TemplateDataMap {
   'request-submitted': RequestSubmittedData;
   'request-approved': RequestDecidedData;
   'request-rejected': RequestDecidedData;
+  'compoff-submitted': CompOffSubmittedData;
   'plan-submitted': PlanSubmittedData;
   'plan-approved': PlanApprovedData;
   'plan-rejected': PlanRejectedData;
@@ -48,6 +50,7 @@ export const TEMPLATES: Renderers = {
   'request-submitted': requestSubmitted,
   'request-approved': requestApproved,
   'request-rejected': requestRejected,
+  'compoff-submitted': compOffSubmitted,
   'plan-submitted': planSubmitted,
   'plan-approved': planApproved,
   'plan-rejected': planRejected,

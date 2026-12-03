@@ -2,6 +2,7 @@
 
 import { addMonths, format } from 'date-fns';
 import {
+  CalendarCheck,
   CalendarPlus,
   ChevronLeft,
   ChevronRight,
@@ -11,10 +12,14 @@ import {
   PartyPopper,
   Plane,
   RefreshCw,
+  Timer,
+  TriangleAlert,
   Users,
+  X,
 } from 'lucide-react';
 import { type KeyboardEvent, type ReactNode, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { useAuth } from '@/auth/AuthProvider';
 import { api, errorMessage } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,9 +28,14 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCanHover } from '@/hooks/use-media-query';
 import { chunkWeeks, fmtLong, sessionLabel, toDate, WEEKDAYS_SHORT } from '@/lib/dates';
-import { useCalendar } from '@/lib/queries';
-import { companyMonth } from '@/lib/time';
-import type { CalendarDay, CalendarEntry } from '@/lib/types';
+import { useAttendanceCalendar, useCalendar } from '@/lib/queries';
+import { companyMonth, formatTime } from '@/lib/time';
+import type {
+  AttendanceCalendarDay,
+  AttendanceMark,
+  CalendarDay,
+  CalendarEntry,
+} from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 /** Monday-first week. */
@@ -42,6 +52,17 @@ const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 export function TeamCalendar({ title = 'Company calendar' }: { title?: string }) {
   const [month, setMonth] = useState(() => companyMonth());
   const { data, isPending, isError, refetch } = useCalendar(month);
+  // My own attendance marks, only for people who check in. Nobody sees a colleague's.
+  const { can } = useAuth();
+  const showAttendance = can('attendance.mark');
+  const attendance = useAttendanceCalendar(month, showAttendance);
+  const marks = useMemo(() => {
+    const map = new Map<string, AttendanceCalendarDay>();
+    // only well-formed marks of THIS month
+    for (const d of attendance.data?.month === month ? attendance.data.days : [])
+      if (d.state in MARKS) map.set(d.date, d);
+    return map;
+  }, [attendance.data, month]);
   const monthDate = toDate(`${month}-01`);
 
   return (
@@ -100,11 +121,12 @@ export function TeamCalendar({ title = 'Company calendar' }: { title?: string })
             key={data.month}
             days={data.days}
             hiddenNotice={data.hiddenNotice}
+            marks={marks}
             label={format(monthDate, 'MMMM yyyy')}
           />
         )}
       </CardContent>
-      <Legend />
+      <Legend showAttendance={showAttendance} />
     </Card>
   );
 }
@@ -189,10 +211,12 @@ function MonthGrid({
   days,
   label,
   hiddenNotice,
+  marks,
 }: {
   days: CalendarDay[];
   label: string;
   hiddenNotice: string;
+  marks: Map<string, AttendanceCalendarDay>;
 }) {
   const canHover = useCanHover();
   const focusable = useMemo(() => days.filter((d) => !d.isWeekend).map((d) => d.date), [days]);
@@ -268,7 +292,9 @@ function MonthGrid({
                   canHover={canHover}
                   open={open === day.date}
                   onOpenChange={(o) => setOpen(o ? day.date : null)}
-                  details={<DayDetails day={day} hiddenNotice={hiddenNotice} />}
+                  details={
+                    <DayDetails day={day} hiddenNotice={hiddenNotice} mark={marks.get(day.date)} />
+                  }
                 >
                   <button
                     ref={(el) => {
@@ -280,11 +306,11 @@ function MonthGrid({
                     onFocus={() => setActive(day.date)}
                     onKeyDown={(e) => onKeyDown(e, day.date)}
                     onClick={() => setOpen((o) => (o === day.date ? null : day.date))}
-                    aria-label={dayLabel(day)}
+                    aria-label={dayLabel(day, marks.get(day.date))}
                     aria-expanded={open === day.date}
-                    className={cn('w-full', dayClasses(day))}
+                    className={cn('w-full', dayClasses(day, marks.get(day.date)))}
                   >
-                    <DayContent day={day} />
+                    <DayContent day={day} mark={marks.get(day.date)} />
                   </button>
                 </DayDetailsTrigger>
               </div>
@@ -340,7 +366,7 @@ function mine(day: CalendarDay): CalendarEntry | undefined {
   return day.entries.find((e) => e.isMine);
 }
 
-function dayClasses(day: CalendarDay): string {
+function dayClasses(day: CalendarDay, mark?: AttendanceCalendarDay): string {
   const base =
     'relative flex h-12 w-full min-w-0 flex-col items-start rounded-md border p-1 text-left text-xs transition-colors hover:border-gray-400 sm:h-20 sm:p-1.5';
   const today = day.isToday ? 'ring-2 ring-primary ring-offset-1' : '';
@@ -356,10 +382,48 @@ function dayClasses(day: CalendarDay): string {
   }
   if (my?.type === 'LEAVE') return cn(base, today, 'border-leave/40 bg-leave-tint text-leave-text');
   if (my?.type === 'WFH') return cn(base, today, 'border-wfh/40 bg-wfh-tint text-wfh-text');
-  return cn(base, today, 'border-border bg-white text-ink');
+  // Attendance colours only an ordinary day; holidays and my leave / WFH keep their own colour
+  // and show the attendance icon beside it.
+  return cn(base, today, mark ? MARKS[mark.state].cell : 'border-border bg-white text-ink');
 }
 
-function DayContent({ day }: { day: CalendarDay }) {
+const MARKS: Record<AttendanceMark, { label: string; cell: string; icon: typeof X; tone: string }> =
+  {
+    COMPLETE: {
+      label: 'Present (checked in and out)',
+      cell: 'border-approved/50 bg-approved-tint text-approved-text',
+      icon: CalendarCheck,
+      tone: 'text-approved-text',
+    },
+    IN_PROGRESS: {
+      label: 'Checked in, not checked out',
+      cell: 'border-pending bg-white text-ink',
+      icon: Timer,
+      tone: 'text-pending-text',
+    },
+    MISSING_CHECKOUT: {
+      label: 'Missing check-out',
+      cell: 'border-pending/50 bg-pending-tint text-pending-text',
+      icon: TriangleAlert,
+      tone: 'text-pending-text',
+    },
+    ABSENT: {
+      label: 'Absent',
+      cell: 'border-leave/40 bg-white text-ink',
+      icon: X,
+      tone: 'text-leave-text',
+    },
+  };
+
+/** The tooltip text of a mark (the words people read and screen readers announce). */
+function markText(mark: AttendanceCalendarDay): string {
+  if (mark.state === 'IN_PROGRESS' && mark.checkInAt)
+    return `Checked in at ${formatTime(mark.checkInAt)} · not checked out yet`;
+  if (mark.state === 'MISSING_CHECKOUT') return 'Check-out missing';
+  return MARKS[mark.state].label;
+}
+
+function DayContent({ day, mark }: { day: CalendarDay; mark?: AttendanceCalendarDay }) {
   const my = mine(day);
   const others = day.entries.filter((e) => !e.isMine).length;
   return (
@@ -387,6 +451,19 @@ function DayContent({ day }: { day: CalendarDay }) {
           )}
         </span>
       )}
+      {mark &&
+        (() => {
+          const Icon = MARKS[mark.state].icon;
+          return (
+            <span
+              title={markText(mark)}
+              data-attendance={mark.state}
+              className={cn('absolute right-1 bottom-1', MARKS[mark.state].tone)}
+            >
+              <Icon className="size-3.5" aria-hidden />
+            </span>
+          );
+        })()}
       {others > 0 && (
         <span className="mt-auto inline-flex items-center gap-0.5 rounded-full bg-gray-900/5 px-1 text-[10px] font-medium text-body">
           <Users className="size-3" aria-hidden />
@@ -397,7 +474,7 @@ function DayContent({ day }: { day: CalendarDay }) {
   );
 }
 
-function dayLabel(day: CalendarDay): string {
+function dayLabel(day: CalendarDay, mark?: AttendanceCalendarDay): string {
   const parts = [fmtLong(day.date)];
   if (day.isToday) parts.push('today');
   if (day.holiday) parts.push(`holiday: ${day.holiday.name}`);
@@ -406,17 +483,35 @@ function dayLabel(day: CalendarDay): string {
     const what = my.type === 'LEAVE' ? `${my.leaveType ?? ''} leave`.trim() : 'WFH';
     parts.push(`you: ${what}${my.isHalfDay ? ` (${sessionLabel(my.halfDaySession)})` : ''}`);
   }
+  if (mark) parts.push(`attendance: ${markText(mark)}`);
   const others = day.entries.filter((e) => !e.isMine).length;
   if (others > 0) parts.push(`${others} other ${others === 1 ? 'person' : 'people'} away`);
   return parts.join(', ');
 }
 
-function DayDetails({ day, hiddenNotice }: { day: CalendarDay; hiddenNotice: string }) {
+function DayDetails({
+  day,
+  hiddenNotice,
+  mark,
+}: {
+  day: CalendarDay;
+  hiddenNotice: string;
+  mark?: AttendanceCalendarDay;
+}) {
   const leave = day.entries.filter((e) => e.type === 'LEAVE');
   const wfh = day.entries.filter((e) => e.type === 'WFH');
   return (
     <div className="space-y-2">
       <p className="font-semibold text-ink">{fmtLong(day.date)}</p>
+      {mark && (
+        <p className={cn('flex items-center gap-1.5', MARKS[mark.state].tone)}>
+          {(() => {
+            const Icon = MARKS[mark.state].icon;
+            return <Icon className="size-4" aria-hidden />;
+          })()}
+          {markText(mark)}
+        </p>
+      )}
       {day.holiday ? (
         <p className="flex items-center gap-1.5 text-holiday-text">
           <PartyPopper className="size-4" aria-hidden /> Holiday: {day.holiday.name}
@@ -478,7 +573,7 @@ function PeopleList({
   );
 }
 
-function Legend() {
+function Legend({ showAttendance }: { showAttendance: boolean }) {
   const items = [
     { label: 'Weekend', swatch: 'bg-weekend' },
     { label: 'Holiday', swatch: 'bg-holiday-tint border-holiday/60', icon: PartyPopper },
@@ -487,6 +582,13 @@ function Legend() {
     { label: 'Half day (AM/PM)', swatch: 'split-leave border-leave/50' },
     { label: 'Others away', swatch: 'bg-white', icon: Users },
     { label: 'Today', swatch: 'bg-white ring-2 ring-primary' },
+    ...(showAttendance
+      ? (Object.keys(MARKS) as AttendanceMark[]).map((state) => ({
+          label: MARKS[state].label,
+          swatch: MARKS[state].cell,
+          icon: MARKS[state].icon,
+        }))
+      : []),
   ];
   return (
     <ul

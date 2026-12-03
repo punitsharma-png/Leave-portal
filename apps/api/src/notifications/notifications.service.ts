@@ -133,9 +133,19 @@ export class NotificationsService {
    */
   async directForEvent(
     type: EventName,
-    entity: { requestId?: string; planId?: string },
+    entity: { requestId?: string; planId?: string; entityId?: string },
   ): Promise<Notification[]> {
-    if (!entity.requestId && !entity.planId) return [];
+    if (!entity.requestId && !entity.planId) {
+      // Other entities (comp-off) have no column of their own: their dedupe key carries the id.
+      if (!entity.entityId) return [];
+      return this.prisma.notification.findMany({
+        where: {
+          type,
+          dedupeKey: { startsWith: `${type}:${entity.entityId}:` },
+          data: { path: ['kind'], equals: 'direct' },
+        },
+      });
+    }
     return this.prisma.notification.findMany({
       where: {
         type,

@@ -29,6 +29,7 @@ const ICONS: Record<string, { icon: LucideIcon; className: string }> = {
   'plan.cancelled': { icon: Ban, className: 'text-muted-foreground' },
   'plan.auto_approval_reminder': { icon: AlarmClock, className: 'text-pending' },
   'plan.auto_approval_skipped': { icon: TriangleAlert, className: 'text-pending' },
+  'compoff.submitted': { icon: Inbox, className: 'text-pending' },
 };
 
 export function iconFor(item: Pick<NotificationItem, 'type' | 'kind'>): {

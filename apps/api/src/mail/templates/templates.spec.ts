@@ -134,4 +134,45 @@ describe('email templates', () => {
     expect(email.text).toContain('go over the monthly WFH limit');
     expect(email.text).toContain('approved automatically on Wed 2 Dec 2026, 10:30');
   });
+
+  describe('compoff-submitted', () => {
+    const data = SAMPLES['compoff-submitted'];
+    const render = (over: Partial<typeof data> = {}) =>
+      renderTemplate('compoff-submitted', { ...data, ...over }, SAMPLE_CONTEXT);
+
+    it('has the subject, the details and the Review request button', () => {
+      const email = render();
+      expect(email.subject).toBe('Comp-off request: Puneet, 6 Dec');
+      for (const part of [
+        'Puneet Arora (EMP012)',
+        '6 Dec',
+        '8h 30m',
+        '1 day',
+        'Production release support over the weekend.',
+        'Review request',
+        'https://leave.example.com/approvals?section=comp-off&amp;id=33333333-3333-4333-8333-333333333333',
+      ])
+        expect(email.html).toContain(part);
+      expect(email.text).toContain('Hours worked');
+    });
+
+    it('leaves out the hours when there is no attendance for that day', () => {
+      const email = render({ workedMinutes: null });
+      expect(email.html).not.toContain('Hours worked');
+      expect(email.text).not.toContain('Hours worked');
+    });
+
+    it('shows half a day, and never a location', () => {
+      const email = render({ days: 0.5 });
+      expect(email.html).toContain('half a day');
+      expect(`${email.html}${email.text}`).not.toMatch(/location|latitude|longitude|coordinates/i);
+    });
+
+    it('escapes the name and the reason', () => {
+      const email = render({ employeeName: EVIL, reason: EVIL });
+      expect(email.html).not.toContain('<script>');
+      expect(email.html).not.toContain('<img');
+      expect(email.html).toContain('&lt;script&gt;');
+    });
+  });
 });

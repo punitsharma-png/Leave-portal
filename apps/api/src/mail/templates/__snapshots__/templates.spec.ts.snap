@@ -1,5 +1,36 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
+exports[`email templates compoff-submitted renders subject, text and HTML (snapshot) 1`] = `
+{
+  "html": "<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>Comp-off request from Puneet Arora</title></head>
+<body style="margin:0;padding:0;background:#F3F4F6;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Puneet Arora asks for 1 day of comp-off for work on 6 Dec.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F3F4F6;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;">
+<tr><td style="background:#DC2626;border-radius:12px 12px 0 0;padding:16px 24px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:17px;font-weight:700;color:#FFFFFF;">LeaveApp</td></tr>
+<tr><td style="padding:24px;"><h1 style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:20px;line-height:28px;color:#111827;">Comp-off request from Puneet Arora</h1><p style="margin:0 0 14px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;line-height:22px;color:#374151;">Puneet Arora worked on 6 Dec and asks for 1 day of comp-off. The request is waiting for a decision.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 18px 0;border-top:1px solid #E5E7EB;border-bottom:1px solid #E5E7EB;"><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Employee</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">Puneet Arora (EMP012)</td></tr><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Date worked</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">6 Dec</td></tr><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Hours worked</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">8h 30m</td></tr><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Days requested</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">1 day</td></tr><tr><td style="padding:8px 12px 8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#6B7280;vertical-align:top;white-space:nowrap;">Reason</td><td style="padding:8px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:14px;line-height:20px;color:#111827;font-weight:600;vertical-align:top;">Production release support over the weekend.</td></tr></table><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 20px 0;"><tr><td style="background:#DC2626;border-radius:8px;"><a href="https://leave.example.com/approvals?section=comp-off&amp;id=33333333-3333-4333-8333-333333333333" style="display:inline-block;padding:12px 22px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:8px;">Review request</a></td></tr></table></td></tr>
+<tr><td style="padding:16px 24px;border-top:1px solid #E5E7EB;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:12px;line-height:18px;color:#6B7280;">Automatic message from LeaveApp. You receive it because of your role in the leave process. Reply to this email to write to Puneet Arora.</td></tr>
+</table></td></tr></table>
+</body></html>",
+  "subject": "Comp-off request: Puneet, 6 Dec",
+  "text": "Comp-off request from Puneet Arora
+
+Puneet Arora worked on 6 Dec and asks for 1 day of comp-off. The request is waiting for a decision.
+
+Employee        Puneet Arora (EMP012)
+Date worked     6 Dec
+Hours worked    8h 30m
+Days requested  1 day
+Reason          Production release support over the weekend.
+
+Review request: https://leave.example.com/approvals?section=comp-off&id=33333333-3333-4333-8333-333333333333
+
+--
+Automatic message from LeaveApp. You receive it because of your role in the leave process. Reply to this email to write to Puneet Arora.",
+}
+`;
+
 exports[`email templates leave-announcement renders subject, text and HTML (snapshot) 1`] = `
 {
   "html": "<!doctype html>

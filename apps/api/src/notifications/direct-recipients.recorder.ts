@@ -17,6 +17,7 @@ import {
   PlanSubmittedEvent,
 } from '../events/plan.event';
 import { fmtDateTime, fmtDays } from '../common/format';
+import { CompOffSubmittedEvent } from '../events/comp-off.event';
 import {
   RequestApprovedEvent,
   RequestCancelledEvent,
@@ -25,6 +26,7 @@ import {
 } from '../events/request.event';
 import { SettingsService } from '../settings/settings.service';
 import {
+  compOffSubmittedText,
   type NotificationText,
   type PlanFacts,
   planApprovedText,
@@ -77,6 +79,7 @@ export class DirectRecipientsRecorder implements TransactionalEventRecorder, OnM
   }
 
   private async build(tx: Db, event: DomainEvent): Promise<NotificationInput[]> {
+    if (event instanceof CompOffSubmittedEvent) return this.buildCompOff(tx, event);
     if (event instanceof RequestSubmittedEvent) {
       const facts = await this.requestFacts(tx, event.requestId);
       return this.toApprovers(tx, event, facts, requestSubmittedText(facts, this.currentYear()));
@@ -129,6 +132,30 @@ export class DirectRecipientsRecorder implements TransactionalEventRecorder, OnM
       return rows;
     }
     return this.buildPlan(tx, event);
+  }
+
+  /**
+   * Everyone who may decide the claim (active HR and Admin, or whoever the routing names; an HR
+   * person's own claim goes to Admin only) but never the employee or their linked account.
+   * The employee's manager is not told unless the routing lists their role.
+   */
+  private async buildCompOff(tx: Db, event: CompOffSubmittedEvent): Promise<NotificationInput[]> {
+    const grant = await tx.compOffGrant.findUnique({
+      where: { id: event.compOffId },
+      select: { id: true, workDate: true, user: { select: { name: true } } },
+    });
+    if (!grant) return [];
+    const requester = await this.routing.requester(event.requesterId, tx);
+    const text = compOffSubmittedText(
+      grant.user.name,
+      grant.workDate,
+      this.currentYear(),
+      grant.id,
+    );
+    const ids = await this.routing.eligibleApproverIds(requester, tx, { includeManager: false });
+    return [...new Set(ids)]
+      .filter((id) => !requester.samePersonIds.includes(id))
+      .map((recipientId) => ({ ...text, recipientId, entityId: grant.id }));
   }
 
   private async buildPlan(tx: Db, event: DomainEvent): Promise<NotificationInput[]> {

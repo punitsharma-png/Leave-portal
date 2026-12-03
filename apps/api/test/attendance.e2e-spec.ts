@@ -134,4 +134,57 @@ describe('Attendance (e2e)', () => {
       expect(r.checkInAt).toMatch(/Z$/);
     }
   });
+
+  it('/calendar marks today COMPLETE after check-out and only returns the caller own days', async () => {
+    const month = today().toISOString().slice(0, 7);
+    const iso = today().toISOString().slice(0, 10);
+    const res = await http()
+      .get(`/api/attendance/calendar?month=${month}`)
+      .set('Cookie', employee)
+      .expect(200);
+    expect(res.body.month).toBe(month);
+    expect(res.body.today).toBe(iso);
+    const days = res.body.days as { date: string; state: string }[];
+    expect(days.find((d) => d.date === iso)?.state).toBe('COMPLETE');
+    expect(days.every((d) => d.date.startsWith(month) && d.date <= iso)).toBe(true);
+  });
+
+  it('/calendar marks today IN_PROGRESS with the check-in time, then MISSING_CHECKOUT on a past day', async () => {
+    const stored = await prisma.attendanceRecord.findFirstOrThrow({
+      where: { userId, date: today() },
+    });
+    await prisma.attendanceRecord.update({ where: { id: stored.id }, data: { checkOutAt: null } });
+    const iso = today().toISOString().slice(0, 10);
+    const month = iso.slice(0, 7);
+    let res = await http()
+      .get(`/api/attendance/calendar?month=${month}`)
+      .set('Cookie', employee)
+      .expect(200);
+    let day = (res.body.days as { date: string; state: string; checkInAt: string | null }[]).find(
+      (d) => d.date === iso,
+    );
+    expect(day?.state).toBe('IN_PROGRESS');
+    expect(day?.checkInAt).toBe(stored.checkInAt.toISOString());
+
+    // the same record, seen from a later day, is a missing check-out (an earlier month too)
+    const past = new Date(`${iso}T00:00:00Z`);
+    past.setUTCFullYear(past.getUTCFullYear() - 1);
+    await prisma.attendanceRecord.update({ where: { id: stored.id }, data: { date: past } });
+    const pastIso = past.toISOString().slice(0, 10);
+    res = await http()
+      .get(`/api/attendance/calendar?month=${pastIso.slice(0, 7)}`)
+      .set('Cookie', employee)
+      .expect(200);
+    day = (res.body.days as { date: string; state: string; checkInAt: string | null }[]).find(
+      (d) => d.date === pastIso,
+    );
+    expect(day?.state).toBe('MISSING_CHECKOUT');
+    expect(day?.checkInAt).toBeNull();
+    await prisma.attendanceRecord.update({ where: { id: stored.id }, data: { date: today() } });
+  });
+
+  it('/calendar needs the attendance permission and a valid month', async () => {
+    await http().get('/api/attendance/calendar').expect(401);
+    await http().get('/api/attendance/calendar?month=nope').set('Cookie', employee).expect(400);
+  });
 });

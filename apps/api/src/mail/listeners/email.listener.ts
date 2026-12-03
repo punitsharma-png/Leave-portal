@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { ApprovalRoutingService } from '../../approvals/approval-routing.service';
+import { CompOffSubmittedEvent } from '../../events/comp-off.event';
 import { EVENTS, type EventName } from '../../events/event-names';
 import {
   PlanApprovedEvent,
@@ -105,6 +106,27 @@ export class EmailListener {
         replyTo: decider.email,
         ...this.mail.identity(decider, deciderLabel(decider)),
         requestId: event.requestId,
+      });
+    });
+  }
+
+  /** To the people who decide it (never the employee), Reply-To the employee. */
+  @OnEvent(EVENTS.COMPOFF_SUBMITTED, ASYNC)
+  onCompOffSubmitted(event: CompOffSubmittedEvent): Promise<void> {
+    return this.guard(event.name, event.compOffId, async () => {
+      const loaded = await this.facts.compOff(event.compOffId);
+      if (!loaded) return;
+      const requester = await this.routing.requester(event.requesterId);
+      const ids = await this.routing.eligibleApproverIds(requester, undefined, {
+        includeManager: false,
+      });
+      const approvers = await this.facts.people(ids);
+      await this.mail.enqueue({
+        template: 'compoff-submitted',
+        data: loaded.data,
+        to: approvers.map((a) => a.email),
+        replyTo: loaded.requester.email,
+        ...this.mail.identity(loaded.requester),
       });
     });
   }

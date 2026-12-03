@@ -421,6 +421,11 @@ Requests, approvals and plans only **emit domain events**; they never import not
 3. **Delivery rules:**
    - Every row has a `dedupeKey` (`<event>:<entity>:<recipient>`), so retries never duplicate.
    - Channels can be switched per event (`notificationChannels`).
+   - **Comp-off:** submitting a claim emits `compoff.submitted`. The in-app rows (written with the
+     claim) and one email (`compoff-submitted`, Reply-To the employee) go to the people who decide
+     it: active HR and Admin by the approval routing (an HR person's own claim goes to Admin only),
+     never the employee or their linked account, and never a manager who is not in the routing.
+     Approving or rejecting a claim sends no notification. Neither message contains a location.
    - A listener failure is logged and never reaches the user.
 4. **Email sending:**
    - Network errors, 429, 5xx and rate limits are retried: 5 attempts, starting at 30 seconds.
@@ -438,6 +443,47 @@ Requests, approvals and plans only **emit domain events**; they never import not
   `has_session` marker on `/` with the refresh token's lifetime.
 - **`src/proxy.ts`:** checks only that the marker exists and redirects to `/login?next=…`. Access
   decisions are made by the NestJS guards.
+
+### Time and attendance
+
+- **Stored in UTC, shown in the company zone.** Every moment (check-in, check-out, audit times) is
+  stored as a UTC instant and returned by the API as an ISO 8601 string ending in `Z`. Nothing adds
+  or subtracts hours. The screen formats it in the `companyTimezone` setting (`Asia/Kolkata`, IST,
+  by default) through `apps/web/src/lib/time.ts` (`formatTime`, `formatDate`, `formatDateTime`,
+  `companyDay`, `companyMonth`, `companyYear`). The browser's own zone is never used for
+  attendance, so the same instant reads the same on every computer. The zone comes from `GET
+  /settings`; until it loads, IST is used.
+- **The server owns the time.** `checkInAt` and `checkOutAt` are set by the API; the check-in and
+  check-out bodies accept no time or date, and any extra field is rejected with 400. One check-in
+  and one check-out per day (a repeat is 409).
+- **The company day.** A record's `date`, "today", the calendar month and the monthly summary use
+  the company zone, never the server's zone or UTC. A check-in at 00:30 IST (19:00 UTC the day
+  before) belongs to the IST day.
+- **Whose clock?** The API stamps check-in and check-out with its own clock, so the server's
+  date and time must be right (use NTP). A user changing the date on their own computer cannot move
+  a stamp, because the browser never sends a time. `GET /attendance/today` returns `serverNow`.
+- **On screen.** The web app keeps a server clock (`syncServerClock`, fed by `serverNow`) and
+  measures "now" from it with `performance.now()`. The check-out dialog's "worked so far", the
+  default month and year, and "x ago" texts use it, never the computer's date.
+- **Calendar marks (own days only).** `GET /attendance/calendar?month=YYYY-MM` (needs
+  `attendance.mark`) returns a `state` for each marked day, derived on read in the company zone. A
+  day is green (`COMPLETE`) only when both check-in and check-out exist. Check-in only is
+  `IN_PROGRESS` today (amber outline) and `MISSING_CHECKOUT` on a past day (amber, "Check-out
+  missing"): it is never counted as absent. `ABSENT` keeps the existing rules (past working day from
+  `attendanceStartDate`, no record, not covered by full-day leave or WFH that needs no check-in).
+  The shared calendar shows these marks only to users with `attendance.mark`, so HR and Admin
+  calendars are unchanged and nobody sees a colleague's attendance. A check-out refreshes the marks
+  at once. The monthly summary is unchanged (it has no "present days" value).
+- **Check-out asks first.** Every Check out opens one shared dialog (`CheckoutConfirmDialog`).
+  Nothing is sent, and no location is requested, until it is confirmed. It shows the time worked so
+  far and, when it is below today's requirement (halved on an approved half-day leave), an amber
+  warning. It cannot be closed while the request runs, and only one request is sent.
+- **Balances are read-only.** The Users page can show an employee's balances and their past
+  adjustments, but there is no way to add or remove days by hand, and the `balances.manage`
+  permission no longer exists. Viewing needs `users.manage`. Balances still change by themselves on
+  holds, approvals, rejections, cancellations, reversals, comp-off credits and the year-end
+  rollover. Existing `BalanceAdjustment` rows are kept.
+- **Existing data.** Records were always stored as UTC instants, so no conversion was needed.
 
 ### Security
 
@@ -458,6 +504,7 @@ Requests, approvals and plans only **emit domain events**; they never import not
 | Area          | Endpoints                                                                                                                                                                                                        |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Auth          | `POST /auth/login`, `/auth/refresh`, `/auth/logout`, `GET /auth/me`                                                                                                                                              |
+| Attendance    | `POST /attendance/check-in`, `/check-out`, `GET /attendance/today`, `/mine?month=`, `/calendar?month=` (own marks), `/team?date=` (needs `attendance.view_all`) |
 | Dashboard     | `GET /dashboard/summary`, `GET /dashboard/presence?date=YYYY-MM-DD\|today`, `GET /calendar?month=YYYY-MM`                                                                                                        |
 | Staff         | `GET /dashboard/staff/today`, `/staff/attention`, `/staff/whos-out`, `/staff/trend?from=YYYY-MM&to=YYYY-MM`, `/staff/activity?limit=` (needs `dashboard.insights`)                                               |
 | Requests      | `POST /requests/preview`, `POST /requests`, `GET /requests/mine`, `PATCH /requests/:id`, `POST /requests/:id/cancel` (needs `leave.apply`)                                                                       |
@@ -480,6 +527,11 @@ order. Dates can be `YYYY-MM-DD`, `DD-MM-YYYY`, `DD/MM/YYYY`, or real Excel date
 ---
 
 ## 6. Tests
+
+- **Time zones.** The web suite must give the same strings on any machine: `npm run test:tz` (in
+  `apps/web`) runs it under `America/New_York` and `Asia/Tokyo`. Run the API unit tests with
+  `TZ=UTC npx jest` and again with another `TZ`. The e2e suites that use the real database
+  rely on the machine's clock being correct.
 
 - **API unit** (`npm test`):
   - **Request rules:** Unpaid and WFH never touch balances; the WFH limit in WARN, BLOCK and OFF

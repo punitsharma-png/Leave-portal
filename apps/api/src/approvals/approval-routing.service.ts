@@ -73,8 +73,17 @@ export class ApprovalRoutingService {
     };
   }
 
-  /** Active users who may decide this requester's requests (never the same person). */
-  async eligibleApproverIds(requester: Requester, tx: Db = this.prisma): Promise<string[]> {
+  /**
+   * Active users who may decide this requester's requests (never the same person). The
+   * requester's manager counts unless `includeManager` is false (people who are only told about
+   * something, not asked to decide it, come from the routed roles alone).
+   */
+  async eligibleApproverIds(
+    requester: Requester,
+    tx: Db = this.prisma,
+    options: { includeManager?: boolean } = {},
+  ): Promise<string[]> {
+    const includeManager = options.includeManager ?? true;
     const users = await tx.user.findMany({
       where: {
         isActive: true,
@@ -84,7 +93,7 @@ export class ApprovalRoutingService {
         },
         OR: [
           { role: { name: { in: this.approverRoles(requester.group) } } },
-          ...(requester.managerId ? [{ id: requester.managerId }] : []),
+          ...(includeManager && requester.managerId ? [{ id: requester.managerId }] : []),
         ],
       },
       select: { id: true },

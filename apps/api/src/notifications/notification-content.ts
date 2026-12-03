@@ -29,6 +29,8 @@ export interface NotificationText {
 export const LINKS = {
   approvalsRequest: (status: string, requestId: string): string =>
     `/approvals?status=${status}&id=${encodeURIComponent(requestId)}`,
+  approvalsCompOff: (compOffId: string): string =>
+    `/approvals?section=comp-off&id=${encodeURIComponent(compOffId)}`,
   myRequests: (): string => '/apply',
   presence: (): string => '/presence',
 } as const;
@@ -201,6 +203,20 @@ export function planRejectedText(
     title: 'Planned leave rejected',
     message: `Your plan for ${planRange(p, year)} was rejected by ${approverName}${comment ? `: "${comment}"` : '.'}`,
     link: PLAN_LINKS.myPlans(),
+  };
+}
+
+export function compOffSubmittedText(
+  employeeName: string,
+  workDate: Date,
+  currentYear: number,
+  compOffId: string,
+): NotificationText {
+  return {
+    type: EVENTS.COMPOFF_SUBMITTED,
+    title: 'Comp-off request',
+    message: `${employeeName} has a comp-off request for work on ${fmtDateRange(workDate, workDate, currentYear)}`,
+    link: LINKS.approvalsCompOff(compOffId),
   };
 }
 

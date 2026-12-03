@@ -9,6 +9,7 @@ import { NotificationsService } from '../notifications.service';
 interface EntityRef {
   requestId?: unknown;
   planId?: unknown;
+  compOffId?: unknown;
 }
 
 /**
@@ -37,6 +38,7 @@ export class LiveDeliveryListener implements OnModuleInit {
       const rows = await this.notifications.directForEvent(event.name, {
         requestId: typeof ref.requestId === 'string' ? ref.requestId : undefined,
         planId: typeof ref.planId === 'string' ? ref.planId : undefined,
+        entityId: typeof ref.compOffId === 'string' ? ref.compOffId : undefined,
       });
       await this.stream.publish(rows);
     } catch (error) {

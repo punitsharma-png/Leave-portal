@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { toIsoDate } from '../common/dates';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
+import type { CompOffSubmittedData } from './templates/comp-off-templates';
 import type { Decider, PlanSummary, RequestSummary } from './templates';
 
 export interface Person {
@@ -116,6 +117,34 @@ export class EmailFactsService {
             roleName: a.approver.role.name,
           }
         : null,
+    };
+  }
+
+  /** The claim with its employee, and the hours of that day's attendance when there are any. */
+  async compOff(id: string): Promise<{
+    data: CompOffSubmittedData;
+    requester: Person;
+  } | null> {
+    const grant = await this.prisma.compOffGrant.findUnique({
+      where: { id },
+      include: { user: { select: { id: true, name: true, email: true, empCode: true } } },
+    });
+    if (!grant) return null;
+    const attendance = await this.prisma.attendanceRecord.findFirst({
+      where: { userId: grant.userId, date: grant.workDate },
+      select: { workedMinutes: true },
+    });
+    return {
+      requester: grant.user,
+      data: {
+        compOffId: grant.id,
+        employeeName: grant.user.name,
+        empCode: grant.user.empCode,
+        workDate: toIsoDate(grant.workDate),
+        days: Number(grant.days),
+        reason: grant.reason,
+        workedMinutes: attendance?.workedMinutes ?? null,
+      },
     };
   }
 

@@ -22,6 +22,7 @@ export const EVENT_LABELS: { key: string; label: string; emailable: boolean }[] 
   { key: 'request.approved', label: 'Request approved (+ announcement)', emailable: true },
   { key: 'request.rejected', label: 'Request rejected', emailable: true },
   { key: 'request.cancelled', label: 'Request cancelled', emailable: false },
+  { key: 'compoff.submitted', label: 'Comp-off request submitted (to approvers)', emailable: true },
   { key: 'plan.submitted', label: 'Planned leave submitted', emailable: true },
   { key: 'plan.approved', label: 'Planned leave approved (+ announcement)', emailable: true },
   { key: 'plan.auto_approved', label: 'Planned leave approved automatically', emailable: true },

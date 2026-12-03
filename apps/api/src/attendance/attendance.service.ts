@@ -13,7 +13,13 @@ import { HolidayCalendarService } from '../holidays/holiday-calendar.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AttendanceLocationPolicy } from '../settings/settings.defaults';
 import { SettingsService } from '../settings/settings.service';
-import { evaluateDuration, requiredMinutesFor, resolveDayType } from './attendance-rules';
+import {
+  type CalendarAttendanceState,
+  calendarAttendanceState,
+  evaluateDuration,
+  requiredMinutesFor,
+  resolveDayType,
+} from './attendance-rules';
 import type { AttendanceStampDto } from './dto/attendance.dto';
 
 export interface AttendanceRecordView {
@@ -49,6 +55,20 @@ export interface TodayAttendanceView {
   requiredMinutes: number;
   wfhRequiresCheckIn: boolean;
   record: AttendanceRecordView | null;
+}
+
+export interface CalendarAttendanceDay {
+  date: string;
+  state: CalendarAttendanceState;
+  /** ISO UTC; set for IN_PROGRESS so the tooltip can say when the person checked in */
+  checkInAt: string | null;
+}
+
+export interface CalendarAttendanceView {
+  month: string;
+  today: string;
+  /** only days that carry a mark */
+  days: CalendarAttendanceDay[];
 }
 
 export interface MyAttendanceView {
@@ -299,13 +319,8 @@ export class AttendanceService {
     for (const day of eachDate(start, end)) {
       if (day >= today || day < launch) continue;
       if (!isWorkingDay(day, rules)) continue;
-      const iso = toIsoDate(day);
-      if (recordDates.has(iso)) continue;
-      const req = approved.find(
-        (r) => toIsoDate(r.startDate) <= iso && toIsoDate(r.endDate) >= iso,
-      );
-      if (req?.type === 'LEAVE' && !req.isHalfDay) continue;
-      if (req?.type === 'WFH' && !s.attendanceWfhRequiresCheckIn) continue;
+      if (recordDates.has(toIsoDate(day))) continue;
+      if (!this.absentCandidate(toIsoDate(day), approved, s.attendanceWfhRequiresCheckIn)) continue;
       absentDays += 1;
     }
 
@@ -322,6 +337,70 @@ export class AttendanceService {
         absentDays,
       },
     };
+  }
+
+  /** An approved full-day leave, or WFH that needs no check-in, excuses a missing record. */
+  private absentCandidate(
+    iso: string,
+    approved: { type: string; startDate: Date; endDate: Date; isHalfDay: boolean }[],
+    wfhRequiresCheckIn: boolean,
+  ): boolean {
+    const req = approved.find((r) => toIsoDate(r.startDate) <= iso && toIsoDate(r.endDate) >= iso);
+    if (req?.type === 'LEAVE' && !req.isHalfDay) return false;
+    if (req?.type === 'WFH' && !wfhRequiresCheckIn) return false;
+    return true;
+  }
+
+  /** The signed-in employee's own month, one mark per day, derived on read. */
+  async calendarMarks(actor: AuthUser, monthInput?: string): Promise<CalendarAttendanceView> {
+    const s = this.settings.getAll();
+    const today = todayInTimezone(s.companyTimezone);
+    const todayIso = toIsoDate(today);
+    const month = monthInput ?? todayIso.slice(0, 7);
+    const start = parseIsoDate(`${month}-01`);
+    const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0));
+
+    const [records, rules, approved] = await Promise.all([
+      this.prisma.attendanceRecord.findMany({
+        where: { userId: actor.id, date: { gte: start, lte: end } },
+        select: { date: true, checkInAt: true, checkOutAt: true },
+      }),
+      this.calendar.rulesFor(start, end),
+      this.prisma.request.findMany({
+        where: {
+          userId: actor.id,
+          status: 'APPROVED',
+          startDate: { lte: end },
+          endDate: { gte: start },
+        },
+        select: { type: true, startDate: true, endDate: true, isHalfDay: true },
+      }),
+    ]);
+
+    const byDate = new Map(records.map((r) => [toIsoDate(r.date), r]));
+    const launch = parseIsoDate(s.attendanceStartDate);
+    const days: CalendarAttendanceDay[] = [];
+    for (const day of eachDate(start, end)) {
+      const date = toIsoDate(day);
+      const rec = byDate.get(date);
+      const state = calendarAttendanceState({
+        date,
+        today: todayIso,
+        hasCheckIn: !!rec,
+        hasCheckOut: !!rec?.checkOutAt,
+        absentCandidate:
+          day >= launch &&
+          isWorkingDay(day, rules) &&
+          this.absentCandidate(date, approved, s.attendanceWfhRequiresCheckIn),
+      });
+      if (state)
+        days.push({
+          date,
+          state,
+          checkInAt: state === 'IN_PROGRESS' && rec ? rec.checkInAt.toISOString() : null,
+        });
+    }
+    return { month, today: todayIso, days };
   }
 
   async team(dateInput?: string): Promise<TeamAttendanceView> {

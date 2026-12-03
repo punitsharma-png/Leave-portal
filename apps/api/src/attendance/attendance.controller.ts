@@ -9,6 +9,7 @@ import {
 } from './dto/attendance.dto';
 import {
   type AttendanceRecordView,
+  type CalendarAttendanceView,
   AttendanceService,
   type MyAttendanceView,
   type TeamAttendanceView,
@@ -57,6 +58,16 @@ export class AttendanceController {
     @CurrentUser() user: AuthUser,
   ): Promise<MyAttendanceView> {
     return this.attendance.mine(user, query.month);
+  }
+
+  @Get('calendar')
+  @RequirePermissions('attendance.mark')
+  @ApiOperation({ summary: "The signed-in employee's own attendance mark for each day of a month" })
+  calendar(
+    @Query() query: AttendanceMonthQueryDto,
+    @CurrentUser() user: AuthUser,
+  ): Promise<CalendarAttendanceView> {
+    return this.attendance.calendarMarks(user, query.month);
   }
 
   @Get('team')

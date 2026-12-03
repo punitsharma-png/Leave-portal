@@ -48,6 +48,7 @@ const TEMPLATES = [
   'request-submitted',
   'request-approved',
   'request-rejected',
+  'compoff-submitted',
   'plan-submitted',
   'plan-approved',
   'plan-rejected',

@@ -136,6 +136,21 @@ export interface CalendarDay {
   othersHidden: boolean;
 }
 
+export type AttendanceMark = 'COMPLETE' | 'IN_PROGRESS' | 'MISSING_CHECKOUT' | 'ABSENT';
+
+export interface AttendanceCalendarDay {
+  date: string;
+  state: AttendanceMark;
+  /** ISO UTC; only for IN_PROGRESS */
+  checkInAt: string | null;
+}
+
+export interface AttendanceCalendar {
+  month: string;
+  today: string;
+  days: AttendanceCalendarDay[];
+}
+
 export interface CalendarMonth {
   month: string;
   today: string;

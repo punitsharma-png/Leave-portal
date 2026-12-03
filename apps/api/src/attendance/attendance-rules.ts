@@ -83,3 +83,25 @@ export function evaluateDuration(input: {
     durationStatus,
   };
 }
+
+export type CalendarAttendanceState = 'COMPLETE' | 'IN_PROGRESS' | 'MISSING_CHECKOUT' | 'ABSENT';
+
+/**
+ * The mark an employee's own calendar day gets. `null` means no mark. Green (COMPLETE) needs both
+ * check-in and check-out. A past day with a check-in only is MISSING_CHECKOUT, never absent.
+ * `absentCandidate`: a past working day from the launch date, not covered by leave or free WFH.
+ * Days are ISO dates in the company zone, so plain string comparison is correct.
+ */
+export function calendarAttendanceState(input: {
+  date: string;
+  today: string;
+  hasCheckIn: boolean;
+  hasCheckOut: boolean;
+  absentCandidate: boolean;
+}): CalendarAttendanceState | null {
+  const { date, today, hasCheckIn, hasCheckOut, absentCandidate } = input;
+  if (date > today) return null;
+  if (hasCheckIn && hasCheckOut) return 'COMPLETE';
+  if (hasCheckIn) return date === today ? 'IN_PROGRESS' : 'MISSING_CHECKOUT';
+  return date < today && absentCandidate ? 'ABSENT' : null;
+}

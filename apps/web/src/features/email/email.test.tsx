@@ -64,4 +64,22 @@ describe('NotificationsSection', () => {
     });
     expect(screen.getByText(/Never includes the reason/)).toBeInTheDocument();
   });
+
+  it('has a comp-off request row, on in both channels by default, that can be switched', async () => {
+    const spies = mockApi({ 'PATCH /settings/': () => ({}) });
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <NotificationsSection settings={{ ...SETTINGS, notificationChannels: {} }} />
+      </QueryClientProvider>,
+    );
+    const label = 'Comp-off request submitted (to approvers)';
+    expect(screen.getByRole('switch', { name: `${label}: in-app` })).toBeChecked();
+    expect(screen.getByRole('switch', { name: `${label}: email` })).toBeChecked();
+    await userEvent.click(screen.getByRole('switch', { name: `${label}: in-app` }));
+    await userEvent.click(screen.getByRole('button', { name: /Save/ }));
+    expect(spies.patch).toHaveBeenCalledWith('/settings/notificationChannels', {
+      value: { 'compoff.submitted': { inApp: false, email: true } },
+    });
+  });
 });

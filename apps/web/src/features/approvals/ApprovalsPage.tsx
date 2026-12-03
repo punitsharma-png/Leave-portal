@@ -46,6 +46,7 @@ import { qk, useSettings } from '@/lib/queries';
 import { CompOffApprovalsPanel } from '@/features/comp-off/CompOffApprovalsPanel';
 import { PlanApprovalCard } from '@/features/plans/PlanApprovalCard';
 import type { ApprovalItem, ApprovalListItem } from '@/lib/types';
+import { useSearchParams } from 'next/navigation';
 import { useUrlFilters } from '@/lib/url';
 import { days, formatNumber } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -95,7 +96,11 @@ export function ApprovalsPage() {
     ? (values.status as Status)
     : 'PENDING';
   const [showFilters, setShowFilters] = useState(false);
-  const [section, setSection] = useState<'requests' | 'comp-off'>('requests');
+  // A notification link opens the comp-off tab: /approvals?section=comp-off
+  const searchParams = useSearchParams();
+  const [section, setSection] = useState<'requests' | 'comp-off'>(
+    searchParams.get('section') === 'comp-off' ? 'comp-off' : 'requests',
+  );
   const settings = useSettings();
   const compOffEnabled = settings.data?.compOffEnabled ?? false;
   const activeSection = compOffEnabled ? section : 'requests';
@@ -120,9 +125,9 @@ export function ApprovalsPage() {
     enabled: activeSection === 'requests',
     staleTime: 5 * 60_000,
   });
-  const activeFilters = (['department', 'type', 'leaveTypeId', 'from', 'to', 'scope'] as const).filter(
-    (k) => values[k] !== '',
-  ).length;
+  const activeFilters = (
+    ['department', 'type', 'leaveTypeId', 'from', 'to', 'scope'] as const
+  ).filter((k) => values[k] !== '').length;
 
   return (
     <>
@@ -155,221 +160,224 @@ export function ApprovalsPage() {
         <CompOffApprovalsPanel />
       ) : (
         <>
-
-      <div className="mb-4 flex flex-col gap-3">
-        <Tabs value={status} onValueChange={(v) => set({ status: v, id: null, plan: null })}>
-          <TabsList className="h-11 w-full sm:w-auto">
-            {STATUSES.map((s) => (
-              <TabsTrigger key={s} value={s} className="flex-1 px-2 text-[13px] sm:px-3 sm:text-sm">
-                {s.charAt(0) + s.slice(1).toLowerCase()}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-        <div className="flex gap-2">
-          <div className="relative flex-1">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden
-            />
-            <Input
-              value={values.q}
-              onChange={(e) => set({ q: e.target.value })}
-              placeholder="Search employee name or code"
-              aria-label="Search employee"
-              className="h-11 pl-9"
-            />
-          </div>
-          <Button
-            variant="outline"
-            className="h-11"
-            onClick={() => setShowFilters((s) => !s)}
-            aria-expanded={showFilters}
-            aria-controls="approval-filters"
-          >
-            <Filter /> Filters{activeFilters > 0 ? ` (${activeFilters})` : ''}
-          </Button>
-        </div>
-
-        {(values.flag || values.id || values.plan) && (
-          <div className="flex flex-wrap items-center gap-2" aria-label="Active shortcuts">
-            {values.flag && (
-              <Badge variant="secondary" className="h-8 gap-1 pr-1">
-                {FLAG_LABELS[values.flag] ?? values.flag}
-                <button
-                  type="button"
-                  className="-my-2.5 -mr-2 flex size-11 items-center justify-center rounded-full hover:bg-white"
-                  aria-label="Remove this filter"
-                  onClick={() => set({ flag: null })}
-                >
-                  <X className="size-3.5" />
-                </button>
-              </Badge>
-            )}
-            {values.plan && (
-              <Badge variant="secondary" className="h-8 gap-1 pr-1">
-                One plan
-                <button
-                  type="button"
-                  className="-my-2.5 -mr-2 flex size-11 items-center justify-center rounded-full hover:bg-white"
-                  aria-label="Show everything"
-                  onClick={() => set({ plan: null })}
-                >
-                  <X className="size-3.5" />
-                </button>
-              </Badge>
-            )}
-            {values.id && (
-              <Badge variant="secondary" className="h-8 gap-1 pr-1">
-                One request
-                <button
-                  type="button"
-                  className="-my-2.5 -mr-2 flex size-11 items-center justify-center rounded-full hover:bg-white"
-                  aria-label="Show all requests"
-                  onClick={() => set({ id: null })}
-                >
-                  <X className="size-3.5" />
-                </button>
-              </Badge>
-            )}
-          </div>
-        )}
-
-        {showFilters && (
-          <Card id="approval-filters">
-            <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              <FilterSelect
-                id="f-dept"
-                label="Department"
-                value={values.department}
-                onChange={(v) => set({ department: v })}
-                options={(options.data?.departments ?? []).map((d) => ({ value: d, label: d }))}
-              />
-              <FilterSelect
-                id="f-type"
-                label="Type"
-                value={values.type}
-                onChange={(v) => set({ type: v })}
-                options={[
-                  { value: 'LEAVE', label: 'Leave' },
-                  { value: 'WFH', label: 'WFH' },
-                  { value: 'HALF_DAY', label: 'Half day' },
-                  { value: 'PLAN', label: 'Planned leave' },
-                ]}
-              />
-              <FilterSelect
-                id="f-lt"
-                label="Leave type"
-                value={values.leaveTypeId}
-                onChange={(v) => set({ leaveTypeId: v })}
-                options={(options.data?.leaveTypes ?? []).map((t) => ({
-                  value: String(t.id),
-                  label: t.name,
-                }))}
-              />
-              <div className="space-y-1">
-                <Label htmlFor="f-from">From</Label>
+          <div className="mb-4 flex flex-col gap-3">
+            <Tabs value={status} onValueChange={(v) => set({ status: v, id: null, plan: null })}>
+              <TabsList className="h-11 w-full sm:w-auto">
+                {STATUSES.map((s) => (
+                  <TabsTrigger
+                    key={s}
+                    value={s}
+                    className="flex-1 px-2 text-[13px] sm:px-3 sm:text-sm"
+                  >
+                    {s.charAt(0) + s.slice(1).toLowerCase()}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden
+                />
                 <Input
-                  id="f-from"
-                  type="date"
-                  className="h-11"
-                  value={values.from}
-                  onChange={(e) => set({ from: e.target.value })}
+                  value={values.q}
+                  onChange={(e) => set({ q: e.target.value })}
+                  placeholder="Search employee name or code"
+                  aria-label="Search employee"
+                  className="h-11 pl-9"
                 />
               </div>
-              <div className="space-y-1">
-                <Label htmlFor="f-to">To</Label>
-                <Input
-                  id="f-to"
-                  type="date"
-                  className="h-11"
-                  value={values.to}
-                  onChange={(e) => set({ to: e.target.value })}
-                  aria-invalid={rangeInvalid || undefined}
-                />
-                {rangeInvalid && (
-                  <p className="text-sm text-destructive">“To” must be after “From”</p>
+              <Button
+                variant="outline"
+                className="h-11"
+                onClick={() => setShowFilters((s) => !s)}
+                aria-expanded={showFilters}
+                aria-controls="approval-filters"
+              >
+                <Filter /> Filters{activeFilters > 0 ? ` (${activeFilters})` : ''}
+              </Button>
+            </div>
+
+            {(values.flag || values.id || values.plan) && (
+              <div className="flex flex-wrap items-center gap-2" aria-label="Active shortcuts">
+                {values.flag && (
+                  <Badge variant="secondary" className="h-8 gap-1 pr-1">
+                    {FLAG_LABELS[values.flag] ?? values.flag}
+                    <button
+                      type="button"
+                      className="-my-2.5 -mr-2 flex size-11 items-center justify-center rounded-full hover:bg-white"
+                      aria-label="Remove this filter"
+                      onClick={() => set({ flag: null })}
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  </Badge>
+                )}
+                {values.plan && (
+                  <Badge variant="secondary" className="h-8 gap-1 pr-1">
+                    One plan
+                    <button
+                      type="button"
+                      className="-my-2.5 -mr-2 flex size-11 items-center justify-center rounded-full hover:bg-white"
+                      aria-label="Show everything"
+                      onClick={() => set({ plan: null })}
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  </Badge>
+                )}
+                {values.id && (
+                  <Badge variant="secondary" className="h-8 gap-1 pr-1">
+                    One request
+                    <button
+                      type="button"
+                      className="-my-2.5 -mr-2 flex size-11 items-center justify-center rounded-full hover:bg-white"
+                      aria-label="Show all requests"
+                      onClick={() => set({ id: null })}
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  </Badge>
                 )}
               </div>
-              <FilterSelect
-                id="f-scope"
-                label="Scope"
-                value={values.scope}
-                onChange={(v) => set({ scope: v })}
-                options={[{ value: 'team', label: 'My direct reports only' }]}
+            )}
+
+            {showFilters && (
+              <Card id="approval-filters">
+                <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                  <FilterSelect
+                    id="f-dept"
+                    label="Department"
+                    value={values.department}
+                    onChange={(v) => set({ department: v })}
+                    options={(options.data?.departments ?? []).map((d) => ({ value: d, label: d }))}
+                  />
+                  <FilterSelect
+                    id="f-type"
+                    label="Type"
+                    value={values.type}
+                    onChange={(v) => set({ type: v })}
+                    options={[
+                      { value: 'LEAVE', label: 'Leave' },
+                      { value: 'WFH', label: 'WFH' },
+                      { value: 'HALF_DAY', label: 'Half day' },
+                      { value: 'PLAN', label: 'Planned leave' },
+                    ]}
+                  />
+                  <FilterSelect
+                    id="f-lt"
+                    label="Leave type"
+                    value={values.leaveTypeId}
+                    onChange={(v) => set({ leaveTypeId: v })}
+                    options={(options.data?.leaveTypes ?? []).map((t) => ({
+                      value: String(t.id),
+                      label: t.name,
+                    }))}
+                  />
+                  <div className="space-y-1">
+                    <Label htmlFor="f-from">From</Label>
+                    <Input
+                      id="f-from"
+                      type="date"
+                      className="h-11"
+                      value={values.from}
+                      onChange={(e) => set({ from: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="f-to">To</Label>
+                    <Input
+                      id="f-to"
+                      type="date"
+                      className="h-11"
+                      value={values.to}
+                      onChange={(e) => set({ to: e.target.value })}
+                      aria-invalid={rangeInvalid || undefined}
+                    />
+                    {rangeInvalid && (
+                      <p className="text-sm text-destructive">“To” must be after “From”</p>
+                    )}
+                  </div>
+                  <FilterSelect
+                    id="f-scope"
+                    label="Scope"
+                    value={values.scope}
+                    onChange={(v) => set({ scope: v })}
+                    options={[{ value: 'team', label: 'My direct reports only' }]}
+                  />
+                  {activeFilters > 0 && (
+                    <div className="sm:col-span-2 lg:col-span-5">
+                      <Button
+                        variant="link"
+                        className="h-11 px-0"
+                        onClick={() =>
+                          set({
+                            department: null,
+                            type: null,
+                            leaveTypeId: null,
+                            from: null,
+                            to: null,
+                            scope: null,
+                          })
+                        }
+                      >
+                        Clear filters
+                      </Button>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+          </div>
+
+          {list.isPending ? (
+            <div className="grid gap-3 md:grid-cols-2">
+              {Array.from({ length: 4 }, (_, i) => (
+                <Skeleton key={i} className="h-48 rounded-xl" />
+              ))}
+            </div>
+          ) : list.isError ? (
+            <Card>
+              <EmptyState
+                icon={Inbox}
+                title="Could not load requests"
+                description={errorMessage(list.error)}
               />
-              {activeFilters > 0 && (
-                <div className="sm:col-span-2 lg:col-span-5">
-                  <Button
-                    variant="link"
-                    className="h-11 px-0"
-                    onClick={() =>
-                      set({
-                        department: null,
-                        type: null,
-                        leaveTypeId: null,
-                        from: null,
-                        to: null,
-                        scope: null,
-                      })
-                    }
-                  >
-                    Clear filters
-                  </Button>
-                </div>
+            </Card>
+          ) : (list.data ?? []).length === 0 ? (
+            <Card>
+              <EmptyState
+                icon={Inbox}
+                title={
+                  status === 'PENDING'
+                    ? 'Nothing waiting for you'
+                    : `No ${status.toLowerCase()} requests`
+                }
+                description={
+                  status === 'PENDING'
+                    ? 'New requests you can decide appear here.'
+                    : 'Try a different filter.'
+                }
+              />
+            </Card>
+          ) : (
+            <ul className="grid gap-3 md:grid-cols-2">
+              {(list.data ?? []).map((item) =>
+                item.kind === 'PLAN' ? (
+                  <PlanApprovalCard key={item.id} item={item} />
+                ) : (
+                  <ApprovalCard
+                    key={item.id}
+                    item={item}
+                    onAct={(action) => setActing({ item, action })}
+                  />
+                ),
               )}
-            </CardContent>
-          </Card>
-        )}
-      </div>
-
-      {list.isPending ? (
-        <div className="grid gap-3 md:grid-cols-2">
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className="h-48 rounded-xl" />
-          ))}
-        </div>
-      ) : list.isError ? (
-        <Card>
-          <EmptyState
-            icon={Inbox}
-            title="Could not load requests"
-            description={errorMessage(list.error)}
-          />
-        </Card>
-      ) : (list.data ?? []).length === 0 ? (
-        <Card>
-          <EmptyState
-            icon={Inbox}
-            title={
-              status === 'PENDING'
-                ? 'Nothing waiting for you'
-                : `No ${status.toLowerCase()} requests`
-            }
-            description={
-              status === 'PENDING'
-                ? 'New requests you can decide appear here.'
-                : 'Try a different filter.'
-            }
-          />
-        </Card>
-      ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
-          {(list.data ?? []).map((item) =>
-            item.kind === 'PLAN' ? (
-              <PlanApprovalCard key={item.id} item={item} />
-            ) : (
-              <ApprovalCard
-                key={item.id}
-                item={item}
-                onAct={(action) => setActing({ item, action })}
-              />
-            ),
+            </ul>
           )}
-        </ul>
-      )}
 
-      <DecisionDialog acting={acting} onClose={() => setActing(null)} />
+          <DecisionDialog acting={acting} onClose={() => setActing(null)} />
         </>
       )}
     </>

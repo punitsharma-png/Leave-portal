@@ -7,6 +7,8 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { CompOffStatus, Prisma } from '@prisma/client';
+import { DomainEventsService } from '../events/domain-events.service';
+import { CompOffSubmittedEvent } from '../events/comp-off.event';
 import { AuditService } from '../audit/audit.service';
 import type { AuthUser } from '../auth/auth.types';
 import { ApprovalRoutingService } from '../approvals/approval-routing.service';
@@ -59,6 +61,7 @@ export class CompOffService {
     private readonly routing: ApprovalRoutingService,
     private readonly ledger: BalanceLedgerService,
     private readonly audit: AuditService,
+    private readonly events: DomainEventsService,
   ) {}
 
   async claim(actor: AuthUser, dto: CreateCompOffDto): Promise<CompOffView> {
@@ -81,6 +84,7 @@ export class CompOffService {
     }
 
     try {
+      const submitted: { event?: CompOffSubmittedEvent } = {};
       const created = await this.prisma.$transaction(async (tx) => {
         const row = await tx.compOffGrant.create({
           data: {
@@ -101,8 +105,13 @@ export class CompOffService {
           },
           tx,
         );
+        // In-app rows for HR and Admin commit with the claim (or not at all).
+        submitted.event = new CompOffSubmittedEvent(row.id, actor.id, actor.id);
+        await this.events.recordInTx(tx, submitted.event);
         return row;
       });
+      // After commit: email and live delivery. Never affects the claim.
+      if (submitted.event) this.events.publish(submitted.event);
       return toView(created);
     } catch (error) {
       if ((error as { code?: string }).code === 'P2002') {

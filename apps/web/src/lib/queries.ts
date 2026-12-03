@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from './api';
 import { getCompanyTimeZone, setCompanyTimeZone } from './time';
-import type { CalendarMonth, LeaveType, Settings } from './types';
+import type { AttendanceCalendar, CalendarMonth, LeaveType, Settings } from './types';
 
 /** Query keys in one place so mutations can invalidate precisely. */
 export const qk = {
@@ -9,6 +9,7 @@ export const qk = {
   leaveTypes: (includeInactive = false) => ['leave-types', { includeInactive }] as const,
   calendar: (month: string) => ['calendar', month] as const,
   calendarAll: ['calendar'] as const,
+  attendanceCalendar: (month: string) => ['attendance', 'calendar', month] as const,
   summary: ['dashboard', 'summary'] as const,
   presence: (date?: string) => ['dashboard', 'presence', date ?? 'today'] as const,
   dashboard: ['dashboard'] as const,
@@ -54,6 +55,16 @@ export function useLeaveTypes(includeInactive = false) {
     queryFn: () =>
       get<LeaveType[]>(`/leave-types${includeInactive ? '?includeInactive=true' : ''}`),
     staleTime: 5 * 60_000,
+  });
+}
+
+/** My own attendance marks. Under the ['attendance'] key, so a check-in or check-out refreshes it. */
+export function useAttendanceCalendar(month: string, enabled: boolean) {
+  return useQuery({
+    queryKey: qk.attendanceCalendar(month),
+    queryFn: () => get<AttendanceCalendar>(`/attendance/calendar?month=${month}`),
+    enabled,
+    placeholderData: (previous) => previous,
   });
 }
 
