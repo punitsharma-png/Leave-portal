@@ -16,6 +16,9 @@ import type { Settings } from '@/lib/types';
 import { SwitchLine } from './LeaveTypesSection';
 import { Section, useSaveSettings, whole } from './section';
 
+/** An event missing from the stored setting: every channel on (the server default). */
+const ALL_ON = { inApp: true, email: true, push: true };
+
 /** Every event, in the order the table shows them. */
 export const EVENT_LABELS: { key: string; label: string; emailable: boolean }[] = [
   { key: 'request.submitted', label: 'Request submitted (to approvers)', emailable: true },
@@ -143,16 +146,16 @@ export function NotificationsSection({ settings }: { settings: Settings }) {
   if (b !== undefined && b !== settings.announcementBatchSize) changes.announcementBatchSize = b;
   if (r !== undefined && r !== settings.notificationRetentionDays)
     changes.notificationRetentionDays = r;
-  const toggle = (key: string, channel: 'inApp' | 'email', value: boolean) =>
+  const toggle = (key: string, channel: 'inApp' | 'email' | 'push', value: boolean) =>
     setChannels((c) => {
-      const current = c[key] ?? { inApp: true, email: true };
+      const current = c[key] ?? ALL_ON;
       return { ...c, [key]: { ...current, [channel]: value } };
     });
 
   return (
     <Section
       title="Notifications"
-      description="Which events notify people, in the app and by email."
+      description="Which events notify people: in the app, by email, and as phone notifications while the app is closed (Push)."
       dirty={Object.keys(changes).length > 0}
       saving={save.isPending}
       error={error}
@@ -172,11 +175,14 @@ export function NotificationsSection({ settings }: { settings: Settings }) {
               <th scope="col" className="w-20 px-3 py-2 text-center font-medium">
                 Email
               </th>
+              <th scope="col" className="w-20 px-3 py-2 text-center font-medium">
+                Push
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y">
             {EVENT_LABELS.map((e) => {
-              const c = channels[e.key] ?? { inApp: true, email: true };
+              const c = { ...ALL_ON, ...channels[e.key] };
               return (
                 <tr key={e.key}>
                   <th scope="row" className="px-3 py-2 text-left font-normal text-ink">
@@ -199,6 +205,15 @@ export function NotificationsSection({ settings }: { settings: Settings }) {
                     ) : (
                       <span className="text-xs text-muted-foreground">In-app only</span>
                     )}
+                  </td>
+                  <td className="px-3 py-2 text-center">
+                    {/* A push copies an in-app notification, so it needs In-app on. */}
+                    <Switch
+                      checked={c.push && c.inApp}
+                      disabled={!c.inApp}
+                      onCheckedChange={(v) => toggle(e.key, 'push', v)}
+                      aria-label={`${e.label}: push`}
+                    />
                   </td>
                 </tr>
               );

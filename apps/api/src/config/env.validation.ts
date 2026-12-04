@@ -24,6 +24,11 @@ export interface AppEnv {
   QUEUE_PREFIX: string;
   /** run the BullMQ processors in this process (false on the API when worker.main runs them) */
   RUN_WORKERS: boolean;
+  /** Web Push (VAPID) key pair; both null = push notifications off */
+  VAPID_PUBLIC_KEY: string | null;
+  VAPID_PRIVATE_KEY: string | null;
+  /** contact for the push services: a mailto: or https: URL */
+  VAPID_SUBJECT: string;
 }
 
 function optionalString(raw: Record<string, unknown>, key: string): string | null {
@@ -59,6 +64,24 @@ function redisUrl(raw: Record<string, unknown>): string {
   return value;
 }
 
+/** Both VAPID keys, or neither (push off). Half a pair is a mistake worth failing for. */
+function vapid(raw: Record<string, unknown>): {
+  publicKey: string | null;
+  privateKey: string | null;
+  subject: string;
+} {
+  const publicKey = optionalString(raw, 'VAPID_PUBLIC_KEY');
+  const privateKey = optionalString(raw, 'VAPID_PRIVATE_KEY');
+  if ((publicKey === null) !== (privateKey === null)) {
+    throw new Error('Set both VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY, or neither (push off)');
+  }
+  const subject = requireString(raw, 'VAPID_SUBJECT', 'mailto:admin@example.com');
+  if (!/^(mailto:|https:\/\/)/.test(subject)) {
+    throw new Error('VAPID_SUBJECT must be a mailto: or https:// URL');
+  }
+  return { publicKey, privateKey, subject };
+}
+
 /** Used by ConfigModule: fails fast at startup with a clear message when config is wrong. */
 export function validateEnv(raw: Record<string, unknown>): AppEnv {
   const accessSecret = requireString(raw, 'JWT_ACCESS_SECRET');
@@ -89,6 +112,7 @@ export function validateEnv(raw: Record<string, unknown>): AppEnv {
 
   // Mail settings live in mail.config.ts; checking them here makes a bad setup fail at startup.
   parseMailEnv(raw as Record<string, string | undefined>);
+  const push = vapid(raw);
 
   return {
     NODE_ENV: nodeEnv as NodeEnv,
@@ -104,5 +128,8 @@ export function validateEnv(raw: Record<string, unknown>): AppEnv {
     REDIS_URL: redisUrl(raw),
     QUEUE_PREFIX: queuePrefix,
     RUN_WORKERS: bool(raw, 'RUN_WORKERS', raw['VERCEL'] !== '1'),
+    VAPID_PUBLIC_KEY: push.publicKey,
+    VAPID_PRIVATE_KEY: push.privateKey,
+    VAPID_SUBJECT: push.subject,
   };
 }

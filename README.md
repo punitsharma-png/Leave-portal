@@ -33,6 +33,12 @@ The browser only ever talks to the web origin. Next.js rewrites `/api/*` to the 
 address comes from `API_URL` and defaults to `http://localhost:3000`, so the auth cookies stay
 same-origin.
 
+**On a phone on the same Wi-Fi:** open `http://<this computer's IP>:5173`, for example
+`http://192.168.1.13:5173`. Use `http`, not `https`: the dev server has no certificate.
+`allowedDevOrigins` in `apps/web/next.config.ts` lets `192.168.x.x` and `10.x.x.x` addresses
+use the dev server; without it the page loads but the app never starts. Installing and phone
+notifications need HTTPS, so test those on the deployed site.
+
 ### Redis
 
 Redis holds the job queues (emails, announcements, planned-leave timers) and carries live
@@ -118,6 +124,8 @@ The seed places six months of requests around **today** in the company time zone
 | `GMAIL_SENDER`, `MAIL_FROM_NAME`                                                        | -, `LeaveApp`            | the sending mailbox (gmail only) and the display name                                                                                                        |
 | `APP_BASE_URL`                                                                          | `WEB_ORIGIN`             | public web URL for links in emails (required for gmail)                                                                                                      |
 | `EMAIL_RATE_MAX`, `EMAIL_RATE_WINDOW_MS`                                                | -, `60000`               | queue-wide sending rate (required for gmail; check Google's current limits)                                                                                  |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`                                                 | empty (push off)         | phone / desktop push notifications. Generate the pair once: `npx web-push generate-vapid-keys`. Set both or neither; never change them afterwards (new keys cut off every subscribed device). Never commit the private key |
+| `VAPID_SUBJECT`                                                                         | `mailto:admin@example.com` | a `mailto:` or `https://` contact for the push services (Google, Apple, Mozilla, Microsoft); use a real company address in production |
 
 `apps/web/.env.local` (optional): `API_URL`, the NestJS base URL that `/api/*` is proxied to
 (default `http://localhost:3000`). Next.js resolves rewrites **at build time**, so set `API_URL`
@@ -164,8 +172,10 @@ everything else goes to `apps/web`):
    - Recommended: `REDIS_URL` (for live SSE notifications & rate-limiting), `WEB_ORIGIN` (your Vercel
      URL), `CRON_SECRET` (24+ chars, enables the daily Vercel Cron on `/api/cron/maintenance` and
      `/api/cron/rollover`), and `MAIL_*` if using Gmail.
-3. On Vercel (`VERCEL=1`), `RUN_WORKERS` defaults to `false`, and emails + announcements execute
-   inline so no separate worker daemon is required.
+   - For phone notifications: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`. Use the
+     same pair as your local `apps/api/.env`, and keep it forever.
+3. On Vercel (`VERCEL=1`), `RUN_WORKERS` defaults to `false`, and emails, announcements and push
+   notifications execute inline so no separate worker daemon is required.
 4. Run `npm run db:deploy` (and `npm run db:seed` for initial setup) once against your Postgres
    database before using the deployed app.
 
@@ -420,7 +430,8 @@ Requests, approvals and plans only **emit domain events**; they never import not
      leave type only when `announceShowLeaveType` is on.
 3. **Delivery rules:**
    - Every row has a `dedupeKey` (`<event>:<entity>:<recipient>`), so retries never duplicate.
-   - Channels can be switched per event (`notificationChannels`).
+   - Channels can be switched per event (`notificationChannels`): In-app, Email and Push (phone
+     notifications, see "Phone notifications (Web Push)").
    - **Comp-off:** submitting a claim emits `compoff.submitted`. The in-app rows (written with the
      claim) and one email (`compoff-submitted`, Reply-To the employee) go to the people who decide
      it: active HR and Admin by the approval routing (an HR person's own claim goes to Admin only),
@@ -449,7 +460,143 @@ Requests, approvals and plans only **emit domain events**; they never import not
 - **Cookies:** the API sets httpOnly JWT cookies scoped to `/api`. It also sets a non-secret
   `has_session` marker on `/` with the refresh token's lifetime.
 - **`src/proxy.ts`:** checks only that the marker exists and redirects to `/login?next=…`. Access
-  decisions are made by the NestJS guards.
+  decisions are made by the NestJS guards. Paths with a file extension (manifest, icons, favicon)
+  are never redirected, so the app stays installable.
+- **Phones:** the calendar header wraps onto two lines on narrow screens and the Sync button is
+  icon-only below 640px, so no page is wider than the screen. A wider page used to move the
+  bottom bar off screen and made the avatar menu push the page sideways.
+
+### Install as an app (PWA)
+
+The portal can be installed on Android, iPhone, iPad and desktop. It opens full screen from the
+home screen, with the Joulewise icon.
+
+- **Pieces:**
+  - `src/app/manifest.ts` is served at `/manifest.webmanifest`. It sets the name "Leave
+    Portal", `start_url` `/dashboard`, `display: standalone`, theme `#DC2626` and the icons.
+  - The icons are built from `apps/web/scripts/assets/joulewise-logo.png` (the joulewise.com
+    favicon), recoloured to the portal red `#DC2626`, by `node scripts/generate-icons.mjs`, run
+    from `apps/web`. Re-run it when the logo or colour changes. It writes `public/logo.png` (the
+    logo next to "Leave Portal" in the sidebar, top bar and login page, via
+    `components/layout/BrandLogo.tsx`), `src/app/icon.png` (browser tab), `src/app/apple-icon.png` and
+    `public/apple-touch-icon.png` (iOS home screen), and `public/icon-192.png`,
+    `public/icon-512.png` and `public/icon-maskable-512.png` (Android), plus
+    `public/badge-96.png`, the white silhouette Android shows in the status bar for a push
+    notification.
+  - `appleWebApp` metadata in `src/app/layout.tsx` sets the iOS home-screen title and full
+    screen mode.
+- **Install card** (`src/features/pwa/InstallPrompt.tsx`), on signed-in pages only:
+  - On Android and desktop Chrome or Edge it appears when the browser offers installation, with
+    **Install** and **Not now**.
+  - On iPhone and iPad, which have no install prompt, it explains Safari's Share → **Add to Home
+    Screen**.
+  - It is never shown inside the installed app. **Not now** (or declining the browser prompt)
+    hides it for 30 days.
+  - It sits just above the phone bottom bar, and at the bottom right on tablet and desktop.
+- **A service worker for push only, never a cache:**
+  - `public/sw.js` handles push notifications (see the next section) and nothing else. It has no
+    `fetch` handler, so pages and data always come from the network.
+  - Nothing is cached offline, because the app shows private data (leave, attendance,
+    location). A cached copy could show stale or someone else's data on a shared phone.
+  - Installing does not depend on it: Chrome and Edge's own installability check reports no
+    errors either way.
+- **Good to know on iPhone:**
+  - The installed app may keep its own login, separate from Safari, so people may need to sign
+    in once inside the app.
+  - The check-in location permission may be asked again inside the installed app.
+  - The install card only appears for signed-in users. Installing works from any page.
+- **Needs HTTPS:** browsers allow installing only on HTTPS, or on `localhost`. Vercel provides
+  HTTPS.
+
+**Manual check on real devices.** Emulation can't prove these:
+
+| Device | Check |
+|---|---|
+| Android phone, Chrome | The install card appears. **Install** adds the Joulewise icon to the home screen. The app opens full screen, with no browser bar, on the dashboard (or on login when signed out). |
+| iPhone, Safari | The card shows the Share → Add to Home Screen steps. After adding, the icon has a white background and the title "Leave Portal". The app opens full screen. |
+| iPad, Safari | Same as iPhone. The card sits at the bottom right. |
+| Installed app (all) | No install card. The bottom bar stays at the bottom while scrolling. The avatar menu doesn't move the page. Check-in asks for location and works. |
+| Any phone | Calendar Sync icon opens its popover inside the screen. The on-screen keyboard on Login and Apply doesn't hide the field being typed in. |
+
+### Phone notifications (Web Push)
+
+Every notification that lands in the bell can also reach the person's phone or computer **while
+the app is closed**, like a chat app: lock screen, notification shade, and the unread count on
+the app icon. It uses standard Web Push, with no app store and no Firebase project.
+
+**Turning it on (each device separately):**
+
+- **Profile → Phone notifications:** an on/off switch for this device, with a plain status line
+  (on, off, blocked in the browser, not set up on the server, or "add the app to your Home
+  Screen first" on iPhone).
+- **Inside the installed app:** a one-time card, "Get notified on this phone", with **Turn on**
+  and **Not now** (hidden for 30 days).
+- The browser then asks "Allow notifications?". On iPhone that question is only allowed right
+  after a tap, so **Turn on** asks before anything else.
+
+**Where it works:**
+
+| Device | Needs the app on the Home Screen? | Notes |
+|---|---|---|
+| Android (Chrome, Edge, Samsung Internet) | No | In the browser and in the installed app. |
+| iPhone / iPad | **Yes**, iOS 16.4 or later | Apple allows web push only for the Home Screen app. In a Safari tab the switch is disabled and explains why. |
+| Desktop (Chrome, Edge, Firefox) | No | Arrives while the browser runs, even in the background. |
+
+It needs **HTTPS**, or `http://localhost` on the computer itself. A phone opening the dev server at
+`http://192.168.x.x:5173` can use the app but not push or installing (the browser treats that
+address as not secure). Test phones on the deployed HTTPS site.
+
+**How it works:**
+
+1. When someone turns it on, the browser gives this device a push subscription (an address at
+   Google, Apple, Mozilla or Microsoft, plus encryption keys). `POST /api/push/subscriptions`
+   saves it in `PushSubscription` for the signed-in user. A device that belonged to another
+   account moves to the new one.
+2. Every notification row already goes through `NotificationStreamService.publish` (live bell)
+   after its change commits. The same rows go to `PushService.deliver`, so push follows exactly
+   the bell's recipients and rules: approvers for new requests, the employee for decisions,
+   everyone for announcements.
+3. With workers, each row becomes one `push` queue job (job id `push:<notificationId>`, 3 tries),
+   so it is never sent twice. On Vercel it is sent inline, like email.
+4. `PushService.send` encrypts the title, message, link and unread count with `web-push` (VAPID)
+   and sends it to each of the person's devices. Personal notifications use high urgency, which
+   wakes a sleeping phone; announcements use normal urgency. A phone that is off still gets it
+   within 24 hours.
+5. `public/sw.js` shows it. A tap opens the linked page in the app.
+
+**Rules and safety:**
+
+- **Not sent:** to inactive users, for notifications already read in the app, or for events whose
+  **Push** switch is off. Settings → Notifications has a Push column next to In-app and Email.
+  Push needs In-app on, because it copies the in-app notification.
+- **Lock screen:** the full text is shown, as decided. Anyone holding the phone can read it.
+- **Sign out:** turns push off on that device first, so a shared phone stops getting the previous
+  person's notifications.
+- **Cleanup:** a device the push service reports as gone (uninstalled, permission removed) is
+  deleted automatically. Deleting a user deletes their devices.
+- **Addresses:** the API only sends to the real browser push services, so a crafted subscription
+  cannot make the server call an internal address.
+- **Endpoints:** every endpoint works on the signed-in user's own devices only.
+- **Tests:** the e2e tests run with push off (`test/setup-env.ts`), so a test never reaches a real
+  phone. The push suite uses a fake sender.
+
+**Setup:**
+
+1. Generate the key pair once: `npx web-push generate-vapid-keys`.
+2. Put `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` in `apps/api/.env`, and the
+   same three in Vercel's environment variables. Keep the pair forever: new keys cut off every
+   subscribed device.
+3. Without keys, push is simply off: the switch says "not set up on the server".
+
+**Manual check on real devices** (deployed HTTPS site, keys set):
+
+| Device | Check |
+|---|---|
+| Android, Chrome | Profile → turn on → Allow. Close Chrome and lock the phone. As HR, approve the person's request: the notification arrives with the JW icon, the full text and the status-bar badge. Tapping it opens the right page. |
+| Android, installed app | Same, plus the unread count on the app icon. |
+| iPhone, installed app (iOS 16.4+) | The "Get notified on this phone" card → **Turn on** → Allow. With the app fully closed and the phone locked, a decision arrives. Tapping opens the app on the right page. The icon shows the unread count. |
+| iPhone, Safari tab | Profile shows the switch disabled with "add Leave Portal to your Home Screen first". |
+| Any device | Turn it off in Profile: nothing more arrives. Sign out: nothing more arrives on that device. An admin switching an event's Push off: that event stops arriving. |
 
 ### Time and attendance
 
@@ -525,6 +672,7 @@ Requests, approvals and plans only **emit domain events**; they never import not
 | Settings      | `GET /settings`, `PATCH /settings/:key`, `POST /settings/reset`                                                                                                                                                  |
 | Plans         | `POST /leave-plans/preview`, `POST /leave-plans`, `GET /leave-plans/mine`, `GET /leave-plans/:id`, `POST /leave-plans/:id/cancel`, `/approve`, `/reject`; `GET /approvals?type=PLAN&plan=` lists them            |
 | Notifications | `GET /notifications?cursor=&unread=&limit=`, `GET /notifications/unread-count`, `POST /notifications/:id/read`, `POST /notifications/read-all`, `GET /notifications/stream` (SSE). Always the signed-in user     |
+| Push          | `GET /push/public-key`, `POST /push/subscriptions` (save this device), `DELETE /push/subscriptions` (`{ endpoint }`). Always the signed-in user's own devices |
 | Email (Admin) | `GET /admin/email/status`, `POST /admin/email/test`, `GET /admin/email/logs?status=&template=&from=&to=&cursor=`, `POST /admin/email/logs/:id/retry`; dev only: `GET /dev/email-preview/:template[?format=text]` |
 | Health        | `GET /health` → `{ status, database, redis }`                                                                                                                                                                    |
 

@@ -23,5 +23,8 @@ export function proxy(request: NextRequest): NextResponse {
 export const config = {
   // Pages only: not the API proxy, Next internals or static files.
   // (Next requires a string literal here; "\\." is a literal dot, "\\w" a word character.)
+  // Any path with a file extension is skipped, so the browser can fetch /manifest.webmanifest,
+  // /icon-*.png, /apple-touch-icon.png and /favicon.ico without the login cookie, which the app
+  // needs to be installable.
   matcher: ['/((?!api|_next/static|_next/image|favicon.ico|.*\\.\\w+$).*)'],
 };

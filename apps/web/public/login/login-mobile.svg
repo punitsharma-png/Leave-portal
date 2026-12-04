@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220" fill="none">
+  <!-- Login page, phones: line art in white for the red hero band (office, laptop, home). -->
+  <circle cx="330" cy="62" r="56" fill="#ffffff" opacity="0.08"/>
+  <circle cx="56" cy="168" r="48" fill="#ffffff" opacity="0.08"/>
+
+  <!-- office building -->
+  <g stroke="#ffffff" stroke-width="3" stroke-linejoin="round" opacity="0.55">
+    <rect x="36" y="70" width="64" height="120" rx="6"/>
+    <path d="M52 92 h10 M74 92 h10 M52 112 h10 M74 112 h10 M52 132 h10 M74 132 h10"/>
+    <rect x="60" y="158" width="16" height="32" rx="2"/>
+  </g>
+
+  <!-- laptop with the calendar -->
+  <g opacity="0.95">
+    <rect x="132" y="70" width="136" height="88" rx="10" fill="#ffffff" fill-opacity="0.16" stroke="#ffffff" stroke-width="3"/>
+    <rect x="146" y="84" width="108" height="16" rx="4" fill="#ffffff" fill-opacity="0.9"/>
+    <g fill="#ffffff" fill-opacity="0.55">
+      <rect x="146" y="108" width="16" height="14" rx="3"/><rect x="169" y="108" width="16" height="14" rx="3"/>
+      <rect x="215" y="108" width="16" height="14" rx="3"/><rect x="238" y="108" width="16" height="14" rx="3"/>
+      <rect x="146" y="130" width="16" height="14" rx="3"/><rect x="169" y="130" width="16" height="14" rx="3"/>
+      <rect x="192" y="130" width="16" height="14" rx="3"/><rect x="238" y="130" width="16" height="14" rx="3"/>
+    </g>
+    <rect x="192" y="108" width="16" height="14" rx="3" fill="#ffffff"/>
+    <rect x="215" y="130" width="16" height="14" rx="3" fill="#bfdbfe"/>
+    <path d="M114 166 H286 L276 178 H124 Z" fill="#ffffff" fill-opacity="0.9"/>
+  </g>
+
+  <!-- home -->
+  <g stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.55">
+    <path d="M304 120 L336 94 L368 120"/>
+    <path d="M310 116 V190 H362 V116"/>
+    <rect x="328" y="158" width="16" height="32" rx="2"/>
+    <rect x="318" y="128" width="14" height="14" rx="2"/>
+    <rect x="340" y="128" width="14" height="14" rx="2"/>
+  </g>
+
+  <path d="M20 194 H380" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
+</svg>

@@ -5,6 +5,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import { LoginPage } from '@/features/login/LoginPage';
 import type { Permission } from '@/lib/types';
 import { mockApi } from '@/test/mockApi';
+import { FakeSubscription, FCM, pushBrowser, resetPushBrowser } from '@/test/pushBrowser';
 import { router } from '@/test/navigation';
 import { makeUser, renderWithApp } from '@/test/render';
 import { useAuth } from './AuthProvider';
@@ -21,12 +22,7 @@ const HR: Permission[] = [
   'holidays.manage',
   'presence.view_history',
 ];
-const ADMIN: Permission[] = [
-  ...HR,
-  'users.manage',
-  'roles.manage',
-  'settings.manage',
-];
+const ADMIN: Permission[] = [...HR, 'users.manage', 'roles.manage', 'settings.manage'];
 
 describe('navigation from permissions', () => {
   it('builds the sidebar for each system role', () => {
@@ -202,6 +198,29 @@ describe('session switching (regression: login did nothing until a page reload)'
 
     await user.click(screen.getByRole('button', { name: 'do logout' }));
     expect(await screen.findByText('signed in as: nobody')).toBeInTheDocument();
+  });
+
+  it('signing out first stops push on this device (a shared phone must not keep getting it)', async () => {
+    const device = new FakeSubscription(`${FCM}shared-phone`);
+    pushBrowser({ permission: 'granted', existing: device });
+    const spies = mockApi({
+      'DELETE /push/subscriptions': () => undefined,
+      'POST /auth/logout': () => ({}),
+    });
+    const user = userEvent.setup();
+    renderWithApp(<WhoAmI />, { user: makeUser(EMPLOYEE), path: '/dashboard' });
+    await user.click(screen.getByRole('button', { name: 'do logout' }));
+    expect(await screen.findByText('signed in as: nobody')).toBeInTheDocument();
+
+    expect(spies.delete).toHaveBeenCalledWith('/push/subscriptions', {
+      data: { endpoint: `${FCM}shared-phone` },
+    });
+    expect(device.unsubscribe).toHaveBeenCalled();
+    // while the session still existed
+    const removed = spies.delete.mock.invocationCallOrder[0] ?? 0;
+    const loggedOut = spies.post.mock.invocationCallOrder[0] ?? 0;
+    expect(removed).toBeLessThan(loggedOut);
+    resetPushBrowser();
   });
 });
 

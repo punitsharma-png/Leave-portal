@@ -26,6 +26,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useCanHover } from '@/hooks/use-media-query';
 import { chunkWeeks, fmtLong, sessionLabel, toDate, WEEKDAYS_SHORT } from '@/lib/dates';
 import { useAttendanceCalendar, useCalendar } from '@/lib/queries';
@@ -69,40 +70,46 @@ export function TeamCalendar({ title = 'Company calendar' }: { title?: string })
     <Card className="gap-0 py-0">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b px-4 py-3 sm:px-5 [.border-b]:pb-3">
         <CardTitle className="text-base">{title}</CardTitle>
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-11"
-            aria-label="Previous month"
-            onClick={() => setMonth(format(addMonths(monthDate, -1), 'yyyy-MM'))}
-          >
-            <ChevronLeft />
-          </Button>
-          <p
-            className="min-w-32 text-center text-sm font-semibold text-ink tabular"
-            aria-live="polite"
-          >
-            {format(monthDate, 'MMMM yyyy')}
-          </p>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-11"
-            aria-label="Next month"
-            onClick={() => setMonth(format(addMonths(monthDate, 1), 'yyyy-MM'))}
-          >
-            <ChevronRight />
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-11"
-            onClick={() => setMonth(companyMonth())}
-          >
-            Today
-          </Button>
-          <IcalButton />
+        {/* Two groups that wrap onto a second line on narrow screens, so no control ever
+            leaves the card (and the page never gets wider than the screen). */}
+        <div className="flex max-w-full min-w-0 flex-wrap items-center gap-1">
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-11"
+              aria-label="Previous month"
+              onClick={() => setMonth(format(addMonths(monthDate, -1), 'yyyy-MM'))}
+            >
+              <ChevronLeft />
+            </Button>
+            <p
+              className="min-w-28 text-center text-sm font-semibold whitespace-nowrap text-ink tabular sm:min-w-32"
+              aria-live="polite"
+            >
+              {format(monthDate, 'MMMM yyyy')}
+            </p>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-11"
+              aria-label="Next month"
+              onClick={() => setMonth(format(addMonths(monthDate, 1), 'yyyy-MM'))}
+            >
+              <ChevronRight />
+            </Button>
+          </div>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-11"
+              onClick={() => setMonth(companyMonth())}
+            >
+              Today
+            </Button>
+            <IcalButton />
+          </div>
         </div>
       </CardHeader>
 
@@ -161,12 +168,25 @@ function IcalButton() {
         if (next && !url) void load(false);
       }}
     >
-      <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="h-11">
-          <CalendarPlus className="size-4" aria-hidden /> Sync (.ics)
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 space-y-3">
+      {/* Icon-only on phones (the name stays in aria-label, the tooltip explains it); the full
+          label from the sm breakpoint up, exactly as before. */}
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-11 w-11 has-[>svg]:px-0 sm:w-auto sm:has-[>svg]:px-2.5"
+              aria-label="Sync (.ics)"
+            >
+              <CalendarPlus className="size-4" aria-hidden />
+              <span className="hidden sm:inline">Sync (.ics)</span>
+            </Button>
+          </PopoverTrigger>
+        </TooltipTrigger>
+        <TooltipContent className="sm:hidden">Sync calendar (.ics)</TooltipContent>
+      </Tooltip>
+      <PopoverContent align="end" className="w-[min(20rem,calc(100vw-2rem))] space-y-3">
         <p className="text-sm font-medium text-ink">Calendar subscription (.ics)</p>
         <p className="text-xs text-muted-foreground">
           Subscribe in Google Calendar or Outlook to view holidays and approved leave.

@@ -42,17 +42,17 @@ export function ApplyPage() {
           onValueChange={(v) => set({ tab: v === 'single' ? null : v })}
           className="mb-4"
         >
-          <TabsList className="h-11 w-full sm:w-auto">
-            <TabsTrigger value="single" className="flex-1 px-4">
+          <TabsList className="h-11 w-full max-w-full justify-start overflow-x-auto sm:w-auto">
+            <TabsTrigger value="single" className="flex-1 px-2 text-[13px] sm:px-4 sm:text-sm">
               Single request
             </TabsTrigger>
             {plansEnabled && (
-              <TabsTrigger value="plan" className="flex-1 px-4">
+              <TabsTrigger value="plan" className="flex-1 px-2 text-[13px] sm:px-4 sm:text-sm">
                 Planned leave
               </TabsTrigger>
             )}
             {compOffEnabled && (
-              <TabsTrigger value="comp-off" className="flex-1 px-4">
+              <TabsTrigger value="comp-off" className="flex-1 px-2 text-[13px] sm:px-4 sm:text-sm">
                 Comp-off
               </TabsTrigger>
             )}

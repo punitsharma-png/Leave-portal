@@ -77,7 +77,7 @@ export interface Settings {
   plannedLeaveReminderEnabled: boolean;
   plannedLeaveMaxCalendarDays: number;
   plannedLeaveAllowPastDates: boolean;
-  notificationChannels: Record<string, { inApp: boolean; email: boolean }>;
+  notificationChannels: Record<string, { inApp: boolean; email: boolean; push: boolean }>;
   announceToEveryone: boolean;
   announceShowLeaveType: boolean;
   announcementBatchSize: number;

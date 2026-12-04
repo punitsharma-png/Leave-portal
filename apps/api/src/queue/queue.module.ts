@@ -43,6 +43,7 @@ const EMAIL_JOB_OPTIONS: DefaultJobOptions = {
       { name: QUEUES.NOTIFICATIONS, defaultJobOptions: DEFAULT_JOB_OPTIONS },
       { name: QUEUES.PLANS, defaultJobOptions: DEFAULT_JOB_OPTIONS },
       { name: QUEUES.MAINTENANCE, defaultJobOptions: DEFAULT_JOB_OPTIONS },
+      { name: QUEUES.PUSH, defaultJobOptions: DEFAULT_JOB_OPTIONS },
     ),
   ],
   providers: [RedisService],

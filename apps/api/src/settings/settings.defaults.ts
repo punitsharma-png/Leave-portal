@@ -35,6 +35,8 @@ export const PRESENCE_VISIBILITIES: readonly PresenceVisibility[] = [
 export interface ChannelSwitch {
   inApp: boolean;
   email: boolean;
+  /** phone / desktop push while the app is closed (only for rows that are also in-app) */
+  push: boolean;
 }
 export type NotificationChannels = Record<EventName, ChannelSwitch>;
 
@@ -183,7 +185,7 @@ export const DEFAULT_SETTINGS: SettingsShape = {
 
 function allChannelsOn(): NotificationChannels {
   return Object.fromEntries(
-    EVENT_NAMES.map((name) => [name, { inApp: true, email: true }]),
+    EVENT_NAMES.map((name) => [name, { inApp: true, email: true, push: true }]),
   ) as NotificationChannels;
 }
 

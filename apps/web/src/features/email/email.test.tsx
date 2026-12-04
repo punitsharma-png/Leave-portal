@@ -60,7 +60,7 @@ describe('NotificationsSection', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: /Save/ }));
     expect(spies.patch).toHaveBeenCalledWith('/settings/notificationChannels', {
-      value: { 'request.submitted': { inApp: true, email: false } },
+      value: { 'request.submitted': { inApp: true, email: false, push: true } },
     });
     expect(screen.getByText(/Never includes the reason/)).toBeInTheDocument();
   });
@@ -79,7 +79,7 @@ describe('NotificationsSection', () => {
     await userEvent.click(screen.getByRole('switch', { name: `${label}: in-app` }));
     await userEvent.click(screen.getByRole('button', { name: /Save/ }));
     expect(spies.patch).toHaveBeenCalledWith('/settings/notificationChannels', {
-      value: { 'compoff.submitted': { inApp: false, email: true } },
+      value: { 'compoff.submitted': { inApp: false, email: true, push: true } },
     });
   });
   it('has comp-off approved and rejected rows for the employee, on in both channels by default', async () => {
@@ -102,7 +102,42 @@ describe('NotificationsSection', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: /Save/ }));
     expect(spies.patch).toHaveBeenCalledWith('/settings/notificationChannels', {
-      value: { 'compoff.rejected': { inApp: true, email: false } },
+      value: { 'compoff.rejected': { inApp: true, email: false, push: true } },
+    });
+  });
+
+  it('has a Push column: on by default, switchable, and off while In-app is off', async () => {
+    const spies = mockApi({ 'PATCH /settings/': () => ({}) });
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <NotificationsSection
+          settings={{
+            ...SETTINGS,
+            notificationChannels: {
+              'request.cancelled': { inApp: false, email: true, push: true },
+            },
+          }}
+        />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole('columnheader', { name: 'Push' })).toBeInTheDocument();
+    // a push copies an in-app notification
+    const cancelled = screen.getByRole('switch', { name: 'Request cancelled: push' });
+    expect(cancelled).not.toBeChecked();
+    expect(cancelled).toBeDisabled();
+
+    const approved = screen.getByRole('switch', {
+      name: 'Request approved (+ announcement): push',
+    });
+    expect(approved).toBeChecked();
+    await userEvent.click(approved);
+    await userEvent.click(screen.getByRole('button', { name: /Save/ }));
+    expect(spies.patch).toHaveBeenCalledWith('/settings/notificationChannels', {
+      value: {
+        'request.cancelled': { inApp: false, email: true, push: true },
+        'request.approved': { inApp: true, email: true, push: false },
+      },
     });
   });
 });

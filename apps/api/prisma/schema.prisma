@@ -106,6 +106,7 @@ model User {
   approvals           Approval[]
   auditLogs           AuditLog[]
   notifications       Notification[]
+  pushSubscriptions   PushSubscription[]
   leavePlans          LeavePlan[]          @relation("PlanOwner")
   decidedPlans        LeavePlan[]          @relation("PlanDecidedBy")
   compOffGrants       CompOffGrant[]       @relation("CompOffOwner")
@@ -314,6 +315,25 @@ model Notification {
   @@index([recipientId, isRead, createdAt])
   @@index([requestId])
   @@index([planId])
+}
+
+/// One browser / installed app that receives push notifications for a user (Web Push).
+/// A device belongs to one user at a time: subscribing again from another account moves it.
+model PushSubscription {
+  id            String    @id @default(uuid())
+  userId        String
+  /// the push service URL for this device (Google, Apple, Mozilla); unique per device
+  endpoint      String    @unique
+  /// the device's public keys, used to encrypt each message
+  p256dh        String
+  auth          String
+  userAgent     String?
+  createdAt     DateTime  @default(now())
+  /// last time a message was accepted by the push service
+  lastSuccessAt DateTime?
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 /// One check-in and one check-out per employee per company-local day. Absent days are never

@@ -145,7 +145,7 @@ export const SETTING_PARSERS: Parsers = {
 
   notificationChannels: (raw) => {
     const shape =
-      'Notification channels must be { "<event>": { "inApp": true|false, "email": true|false } }';
+      'Notification channels must be { "<event>": { "inApp": true|false, "email": true|false, "push"?: true|false } }';
     if (!isRecord(raw)) return fail(shape);
     const unknown = Object.keys(raw).filter((k) => !(EVENT_NAMES as readonly string[]).includes(k));
     if (unknown.length > 0) return fail(`Unknown notification event(s): ${unknown.join(', ')}`);
@@ -156,11 +156,17 @@ export const SETTING_PARSERS: Parsers = {
       if (
         !isRecord(entry) ||
         typeof entry.inApp !== 'boolean' ||
-        typeof entry.email !== 'boolean'
+        typeof entry.email !== 'boolean' ||
+        (entry.push !== undefined && typeof entry.push !== 'boolean')
       ) {
         return fail(`${shape}; "${name}" is invalid`);
       }
-      value[name] = { inApp: entry.inApp, email: entry.email };
+      // Stored before push existed: push stays on (the default).
+      value[name] = {
+        inApp: entry.inApp,
+        email: entry.email,
+        push: typeof entry.push === 'boolean' ? entry.push : true,
+      };
     }
     return ok(value);
   },

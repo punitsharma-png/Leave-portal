@@ -21,6 +21,7 @@ import { WfhLimitModule } from './requests/wfh-limit.module';
 import { RequestsModule } from './requests/requests.module';
 import { validateEnv } from './config/env.validation';
 import { mailConfig } from './config/mail.config';
+import { pushConfig } from './config/push.config';
 import { queueConfig } from './config/queue.config';
 import { redisConfig } from './config/redis.config';
 import { EventsModule } from './events/events.module';
@@ -28,6 +29,7 @@ import { QueueModule } from './queue/queue.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { HealthController } from './health.controller';
 import { PrismaModule } from './prisma/prisma.module';
+import { PushModule } from './push/push.module';
 import { RolesModule } from './roles/roles.module';
 import { SettingsModule } from './settings/settings.module';
 import { UsersModule } from './users/users.module';
@@ -37,13 +39,14 @@ import { UsersModule } from './users/users.module';
     ConfigModule.forRoot({
       isGlobal: true,
       validate: validateEnv,
-      load: [redisConfig, queueConfig, mailConfig],
+      load: [redisConfig, queueConfig, mailConfig, pushConfig],
     }),
     // Default limit for every route; login has a stricter @Throttle.
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 300 }]),
     PrismaModule,
     EventsModule,
     QueueModule,
+    PushModule,
     AuditModule,
     SettingsModule,
     AuthModule,

@@ -22,6 +22,9 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { NotificationStream } from '@/features/notifications/NotificationStream';
+import { InstallPrompt } from '@/features/pwa/InstallPrompt';
+import { NotificationPrompt, PushSync } from '@/features/pwa/PushControls';
+import { BrandLogo } from './BrandLogo';
 import { cn, initials } from '@/lib/utils';
 
 const COLLAPSE_KEY = 'portal.sidebarCollapsed';
@@ -116,20 +119,16 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
 
         <BottomBar items={items} />
+        <InstallPrompt />
+        <NotificationPrompt />
+        <PushSync />
       </div>
     </NotificationStream>
   );
 }
 
 function Logo() {
-  return (
-    <span
-      className="flex size-8 items-center justify-center rounded-md bg-primary text-sm font-bold text-primary-foreground"
-      aria-hidden
-    >
-      L
-    </span>
-  );
+  return <BrandLogo />;
 }
 
 function SideLink({ item, collapsed }: { item: NavItem; collapsed: boolean }) {

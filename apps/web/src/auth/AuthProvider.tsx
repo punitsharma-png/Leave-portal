@@ -2,6 +2,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react';
+import { disablePush } from '@/features/pwa/push';
 import { api, errorStatus, setSessionExpiredHandler } from '@/lib/api';
 import type { AuthUser, Permission } from '@/lib/types';
 
@@ -66,6 +67,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
+      // While still signed in: stop this device's push, so a shared phone does not keep getting
+      // the previous person's notifications. Best effort and quick.
+      await disablePush();
       await api.post('/auth/logout');
     } finally {
       switchSession(null);

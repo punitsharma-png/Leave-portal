@@ -4,6 +4,7 @@ export const QUEUES = {
   NOTIFICATIONS: 'notifications',
   PLANS: 'plans',
   MAINTENANCE: 'maintenance',
+  PUSH: 'push',
 } as const;
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
 
@@ -16,6 +17,7 @@ export const JOBS = {
   SWEEP_OVERDUE_PLANS: 'sweep-overdue-plans',
   REQUEUE_STUCK_EMAILS: 'requeue-stuck-emails',
   PURGE_OLD: 'purge-old',
+  PUSH_SEND: 'push-send',
 } as const;
 export type JobName = (typeof JOBS)[keyof typeof JOBS];
 
@@ -25,6 +27,8 @@ export const JOB_IDS = {
   planReminder: (planId: string): string => `plan-remind:${planId}`,
   email: (emailLogId: string): string => emailLogId,
   announce: (kind: string, entityId: string): string => `announce:${kind}:${entityId}`,
+  /** one push per notification row, so a retried caller never sends it twice */
+  push: (notificationId: string): string => `push:${notificationId}`,
 } as const;
 
 /** Repeatable job schedules (BullMQ job schedulers; upserting them is idempotent). */

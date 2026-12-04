@@ -2,6 +2,7 @@ import { Injectable, type MessageEvent } from '@nestjs/common';
 import type { Notification } from '@prisma/client';
 import { Observable } from 'rxjs';
 import { CHANNELS } from '../queue/queue.constants';
+import { PushService } from '../push/push.service';
 import { RedisService } from '../queue/redis.service';
 import { type NotificationView, toNotificationView } from './notifications.service';
 
@@ -41,17 +42,26 @@ export function toLive(n: Notification): LiveNotification {
  * Live delivery. After commit, `publish` sends each new row to Redis channel
  * `notif:user:<recipientId>`; every API instance forwards the messages of the users connected to
  * it to their SSE streams. Several tabs of one user share one Redis subscription.
+ * The same rows then go to Web Push, for the users' phones while the app is closed.
  */
 @Injectable()
 export class NotificationStreamService {
-  constructor(private readonly redis: RedisService) {}
+  constructor(
+    private readonly redis: RedisService,
+    private readonly push: PushService,
+  ) {}
 
   async publish(rows: Notification[]): Promise<void> {
-    await Promise.all(
-      rows.map((n) =>
-        this.redis.publish(CHANNELS.userNotifications(n.recipientId), JSON.stringify(toLive(n))),
-      ),
-    );
+    try {
+      await Promise.all(
+        rows.map((n) =>
+          this.redis.publish(CHANNELS.userNotifications(n.recipientId), JSON.stringify(toLive(n))),
+        ),
+      );
+    } finally {
+      // Even when Redis is down: a phone needs no open tab. Never throws.
+      await this.push.deliver(rows);
+    }
   }
 
   /**

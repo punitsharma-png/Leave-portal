@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { ME_KEY, useAuth } from '@/auth/AuthProvider';
 import { homePath } from '@/auth/navigation';
 import { EmptyState, PageHeader } from '@/components/page';
+import { PhoneNotificationsCard } from '@/features/pwa/PushControls';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -74,8 +75,11 @@ export function ProfilePage() {
   const balances = useQuery({
     queryKey: qk.myBalances(balanceYear),
     queryFn: async () =>
-      (await api.get<{ year: number; balances: BalanceView[] }>(`/balances/mine?year=${balanceYear}`))
-        .data,
+      (
+        await api.get<{ year: number; balances: BalanceView[] }>(
+          `/balances/mine?year=${balanceYear}`,
+        )
+      ).data,
     enabled: canSeeBalances,
   });
 
@@ -107,7 +111,8 @@ export function ProfilePage() {
   });
 
   const sendResetLink = useMutation({
-    mutationFn: async () => (await api.post<{ message: string }>('/auth/request-password-change', {})).data,
+    mutationFn: async () =>
+      (await api.post<{ message: string }>('/auth/request-password-change', {})).data,
     onSuccess: (res) => toast.success(res.message),
     onError: (err) => toast.error(errorMessage(err)),
   });
@@ -150,10 +155,7 @@ export function ProfilePage() {
                 <Detail label="Role" value={p.role.name} />
                 <Detail label="Department" value={p.department ?? '-'} />
                 <Detail label="Designation" value={p.designation ?? '-'} />
-                <Detail
-                  label="Joining date"
-                  value={p.joiningDate ? fmtLong(p.joiningDate) : '-'}
-                />
+                <Detail label="Joining date" value={p.joiningDate ? fmtLong(p.joiningDate) : '-'} />
                 <Detail
                   label="Reporting manager"
                   value={p.manager ? `${p.manager.name} (${p.manager.email})` : '-'}
@@ -281,6 +283,8 @@ export function ProfilePage() {
         </Card>
       </div>
 
+      <PhoneNotificationsCard />
+
       {canSeeBalances && (
         <Card id="balance-history">
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
@@ -332,7 +336,9 @@ export function ProfilePage() {
                         {b.adjustments.map((a) => (
                           <li key={a.id} className="flex flex-wrap justify-between gap-2">
                             <span>
-                              <strong className={a.delta >= 0 ? 'text-approved-text' : 'text-primary'}>
+                              <strong
+                                className={a.delta >= 0 ? 'text-approved-text' : 'text-primary'}
+                              >
                                 {a.delta >= 0 ? `+${formatNumber(a.delta)}` : formatNumber(a.delta)}
                               </strong>{' '}
                               · {a.reason} ({a.changedBy})

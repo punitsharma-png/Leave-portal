@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MailModule } from '../mail/mail.module';
+import { PushModule } from '../push/push.module';
 import { RequestsModule } from '../requests/requests.module';
 import { DirectRecipientsRecorder } from './direct-recipients.recorder';
 import { EmailProblemListener } from './listeners/email-problem.listener';
@@ -16,7 +17,7 @@ import { AnnounceProcessor } from './processors/announce.processor';
  * (FanoutListener -> AnnounceProcessor).
  */
 @Module({
-  imports: [RequestsModule, MailModule],
+  imports: [RequestsModule, MailModule, PushModule],
   controllers: [NotificationsController],
   providers: [
     NotificationsService,
