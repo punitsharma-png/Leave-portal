@@ -1,6 +1,9 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
+/* Screens with room to spare vertically (a laptop at 125% zoom is about 700px tall, so it is not). */
+@custom-variant tall (@media (min-height: 821px));
+
 /*
  * Red + white theme. shadcn/ui reads the CSS variables below; the named tokens (brand, canvas,
  * leave, wfh, ...) are the portal's own and are used by the calendar and status badges.

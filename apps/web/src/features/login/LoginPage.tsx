@@ -119,50 +119,50 @@ export function LoginPage() {
       {/* ---------- Desktop: brand panel ---------- */}
       <aside
         aria-label="About the portal"
-        className="relative hidden min-h-dvh flex-col overflow-hidden bg-gradient-to-br from-[#eaf2fd] via-white to-[#fdf0f0] px-12 pt-10 lg:flex xl:px-16"
+        className="relative hidden min-h-dvh flex-col overflow-hidden bg-gradient-to-br from-[#eaf2fd] via-white to-[#fdf0f0] px-12 pt-8 pb-6 lg:flex xl:px-16 tall:pt-12 tall:pb-8 xl:tall:pt-14"
       >
-        <div className="flex items-center gap-3">
-          <BrandLogo className="size-10" />
-          <span className="text-lg font-semibold text-ink">Leave Portal</span>
-        </div>
-
-        <div className="mt-10 max-w-xl xl:mt-14">
-          <p className="text-4xl leading-tight font-bold tracking-tight text-ink xl:text-5xl">
+        {/* The logo and portal name are on the sign-in card, so the panel starts with the tagline. */}
+        <div className="max-w-xl">
+          <p className="text-4xl leading-tight font-bold tracking-tight text-ink xl:tall:text-5xl">
             Work Flexibly,
             <br />
             <span className="text-primary">Stay Productive</span>
           </p>
-          <p className="mt-4 max-w-md text-base text-body xl:text-lg">
+          <p className="mt-3 max-w-md text-base text-body tall:mt-4 xl:tall:text-lg">
             Apply for leave, request work from home and follow every request in one place, on any
             device.
           </p>
-          <ul className="mt-8 grid grid-cols-3 gap-3">
+          <ul className="mt-6 grid grid-cols-3 gap-3 tall:mt-8">
             {FEATURES.map(({ icon: Icon, title, text, tone }) => (
               <li
                 key={title}
-                className="rounded-2xl border border-white/80 bg-white/80 p-4 shadow-sm backdrop-blur transition-transform duration-300 hover:-translate-y-0.5"
+                className="rounded-2xl border border-white/80 bg-white/80 p-3.5 shadow-sm backdrop-blur transition-transform duration-300 hover:-translate-y-0.5 tall:p-4"
               >
                 <span
-                  className={cn('flex size-10 items-center justify-center rounded-xl', tone)}
+                  className={cn(
+                    'flex size-9 items-center justify-center rounded-xl tall:size-10',
+                    tone,
+                  )}
                   aria-hidden
                 >
                   <Icon className="size-5" />
                 </span>
-                <p className="mt-3 text-sm font-semibold text-ink">{title}</p>
+                <p className="mt-2.5 text-sm font-semibold text-ink tall:mt-3">{title}</p>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{text}</p>
               </li>
             ))}
           </ul>
         </div>
 
-        {/* Background illustration: fills what is left of the panel, anchored to the bottom. */}
-        <div className="relative mt-6 min-h-0 flex-1">
+        {/* The illustration sits right under the feature cards and takes the height that is left,
+            so the page never scrolls (it grows on tall screens, up to 520px). */}
+        <div className="relative mt-4 min-h-0 flex-1 tall:mt-6">
           {/* A decorative SVG at a fluid size: next/image would add nothing here. */}
           <img
             src="/login/login-desktop.svg"
             alt=""
             aria-hidden
-            className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto h-full max-h-[440px] w-full object-contain object-bottom select-none"
+            className="pointer-events-none absolute inset-0 mx-auto h-full max-h-[520px] w-full max-w-2xl object-contain object-top select-none"
           />
         </div>
       </aside>
@@ -172,13 +172,17 @@ export function LoginPage() {
         <div className="mx-auto max-w-md sm:text-center">
           {/* The logo and portal name sit on the card just below, so the band carries the tagline. */}
           <p className="text-2xl leading-tight font-bold tracking-tight sm:text-3xl">{TAGLINE}</p>
-          <ul className="mt-4 flex flex-wrap gap-2 sm:justify-center" aria-label="Features">
+          <ul
+            className="mt-4 flex flex-nowrap gap-1.5 sm:justify-center sm:gap-2"
+            aria-label="Features"
+          >
             {FEATURES.map(({ icon: Icon, title }) => (
               <li
                 key={title}
-                className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium ring-1 ring-white/25 backdrop-blur"
+                className="flex min-w-0 items-center gap-1 rounded-full bg-white/15 px-2 py-1.5 text-[11px] font-medium whitespace-nowrap ring-1 ring-white/25 backdrop-blur sm:gap-1.5 sm:px-3 sm:text-xs"
               >
-                <Icon className="size-3.5" aria-hidden />
+                {/* below 360px only the words fit in one row */}
+                <Icon className="size-3 shrink-0 max-[359px]:hidden sm:size-3.5" aria-hidden />
                 {title}
               </li>
             ))}
@@ -194,8 +198,8 @@ export function LoginPage() {
 
       {/* ---------- The sign-in card (every size) ---------- */}
       {/* On phones the white sheet fills the rest of the screen; from sm up it is a card. */}
-      <main className="relative -mt-8 flex flex-1 justify-center sm:-mt-14 sm:items-start sm:px-6 sm:pb-10 lg:mt-0 lg:min-h-dvh lg:items-center lg:p-10">
-        <section className="w-full animate-in rounded-t-3xl bg-white px-6 pt-8 pb-[calc(env(safe-area-inset-bottom)+2rem)] shadow-[0_-10px_30px_rgba(15,23,42,0.08)] duration-500 fade-in slide-in-from-bottom-4 motion-reduce:animate-none sm:max-w-md sm:rounded-3xl sm:px-8 sm:pb-8 sm:shadow-xl sm:shadow-slate-900/5 lg:border lg:border-slate-200/70 lg:px-10 lg:py-10">
+      <main className="relative -mt-8 flex flex-1 justify-center sm:-mt-14 sm:items-start sm:px-6 sm:pb-10 lg:mt-0 lg:min-h-dvh lg:items-center lg:p-6 lg:tall:p-10">
+        <section className="w-full animate-in rounded-t-3xl bg-white px-6 pt-8 pb-[calc(env(safe-area-inset-bottom)+2rem)] shadow-[0_-10px_30px_rgba(15,23,42,0.08)] duration-500 fade-in slide-in-from-bottom-4 motion-reduce:animate-none sm:max-w-md sm:rounded-3xl sm:px-8 sm:pb-8 sm:shadow-xl sm:shadow-slate-900/5 lg:border lg:border-slate-200/70 lg:px-10 lg:py-8 lg:tall:py-10">
           <div className="mb-7 flex items-center gap-3">
             <BrandLogo className="size-11" />
             <div>
